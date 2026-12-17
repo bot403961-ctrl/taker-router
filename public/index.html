@@ -153,6 +153,51 @@ select.plan-sel{background:#081a30;border:1px solid var(--line);border-radius:9p
 .kv dt{color:var(--muted);font-weight:800}.kv dd{margin:0;word-break:break-word}
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:36px}.grid,.steps{grid-template-columns:1fr 1fr}.plans{grid-template-columns:1fr 1fr}.navlinks{display:none}}
 @media(max-width:600px){.grid,.grid2,.steps,.plans,.prov-grid{grid-template-columns:1fr}.counters{grid-template-columns:1fr 1fr 1fr;gap:8px}.counter b{font-size:22px}.msg{max-width:94%}.panel{margin:24px 0;padding:20px}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}.brand small{display:none}.btn{padding:8px 11px}}
+
+/* Pally-style visual language, TAKER identity */
+:root{--bg:#faf6ec;--bg2:#f3ecdc;--card:#fffdf7;--card2:#ffffff;--line:#e7ddc8;--text:#1d1a14;--muted:#6f675a;--cyan:#0e7490;--green:#128c4b;--radius:18px}
+body{background:var(--bg);color:var(--text)}
+header{background:rgba(250,246,236,.94);border-bottom:1px solid var(--line)}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
+[dir="rtl"] h1,[dir="rtl"] h2{font-family:"Segoe UI",Tahoma,system-ui,sans-serif;font-weight:800}
+.btn{border-radius:999px;background:#fff;border-color:#d9cdb2;color:var(--text)}
+.btn.primary{background:#1d1a14;color:#faf6ec;border-color:#1d1a14}
+.btn.primary:hover{background:#128c4b;border-color:#128c4b}
+.badge{background:#fff;border-color:#d9cdb2;color:#6f675a}
+.card,.step,.plan,.item,.prov,.counter,.panel,.chatbox,.tablewrap{background:var(--card);border-color:var(--line);box-shadow:0 1px 0 rgba(29,26,20,.04)}
+.hero{grid-template-columns:1fr;text-align:center;padding:64px 0 20px;gap:18px}
+.hero .lead{margin-inline:auto}
+.hero .cta{justify-content:center}
+.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.12}
+h1 .grad{background:none;-webkit-text-fill-color:currentColor;color:#128c4b}
+section{padding:44px 0}
+section>h2{text-align:center}
+section>.sub{text-align:center;margin-inline:auto}
+.vignettes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 8px;text-align:start}
+.vig{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px}
+.vig .time{font-size:13px;font-weight:800;color:var(--muted);margin-bottom:12px}
+.bub{max-width:92%;padding:9px 13px;border-radius:17px;font-size:14.5px;margin:7px 0;line-height:1.55}
+.bub.me{background:#dcf5e3;margin-inline-start:auto;border-end-end-radius:5px}
+.bub.agent{background:#f1ead9;border-end-start-radius:5px}
+.bub b{color:#128c4b}
+.onenum{text-align:center}
+.onenum .num{font-size:clamp(26px,5vw,40px);font-weight:900;direction:ltr;unicode-bidi:embed}
+.receipt{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:26px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;box-shadow:0 14px 34px rgba(29,26,20,.08)}
+.receipt .rrow{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #e7ddc8}
+.receipt .rtot{font-weight:900;font-size:17px;border-bottom:0;border-top:2px solid #1d1a14;margin-top:8px;padding-top:12px}
+.privgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.finalcta{text-align:center;padding:64px 0}
+.finalcta h2{font-size:clamp(34px,6vw,56px)}
+.field input,.field textarea,.field select,.composer textarea,.searchbar input,.searchbar select,select.plan-sel{background:#fff;border-color:#d9cdb2;color:var(--text)}
+.msg.assistant{background:#f1ead9;border-color:var(--line)}
+.msg.user{background:#128c4b}
+.qchip{background:#fff;color:#0e7490}
+.codebox{background:#1d1a14;color:#a5f3fc}
+.iconbox{background:#eef7f0;color:#128c4b}
+.tab{background:#fff}.tab.active{background:#1d1a14;color:#faf6ec}
+.chip{background:#fff}
+footer{border-top:1px solid var(--line)}
+@media(max-width:900px){.vignettes,.privgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2523,7 +2568,7 @@ f4t:"Recurring tasks in plain words",f4s:"Write “every day at 8am summarize th
 f5t:"On demand only",f5s:"The agent never acts on its own: it runs when you ask, and scheduled tasks are only the ones you created.",
 f6t:"Bring your own key (BYOK)",f6s:"Have your own API key? Connect it and use your models without counting against your daily limit.",
 howT:"How it works",howS:"Three steps and you are in.",
-s1t:"Create your account",s1s:"Username, email and password — no card for the free plan.",
+s1t:"Register with your phone",s1s:"Phone + name + password, verified via Telegram — no email, no card.",
 s2t:"Ask in Arabic or English",s2s:"A question, search, image, code, or recurring task — the agent picks the right tool.",
 s3t:"Get the result",s3s:"A direct reply in chat, with your files kept on your cloud computer.",
 plansT:"Simple, clear plans",plansS:"Prices in USD with the Sudanese pound equivalent at 12,500 SDG per dollar. Code fixes count as 3 messages. Limits are daily and renew every day.",
@@ -2537,8 +2582,8 @@ q4:"Are my files safe?",a4:"Every user has an isolated workspace. We do not sell
 q5:"How do I pay for a paid plan?",a5:"Contact us from your account after signing up and we will guide you to the available payment method. The free plan needs no payment.",
 rights:"TAKER Agent — made in Sudan, for the community.",terms:"Terms of Service",privacy:"Privacy Policy",
 regT:"Register with your phone",regS:"Phone + name + password. Verification via Telegram, no email.",username:"Username",email:"Email",password:"Password",usernameHint:"3–30 chars: English letters, numbers and _ only",passHint:"At least 8 characters",agree:"I agree to the",and:"and",createAcc:"Create account",haveAcc:"Already have an account?",noAcc:"No account yet?",
-loginT:"Log in",loginS:"Welcome back.",identifier:"Username or email",loginBtn:"Log in",
-errUser:"Username must be 3–30 chars (letters, numbers, _)",errEmail:"Enter a valid email",errPass:"Password must be at least 8 characters",errTerms:"You must agree to the terms and privacy policy",errId:"Enter your username or email",errFill:"Fill in all required fields",errNet:"Could not reach the server, try again",loading:"Loading…",saving:"Saving…",saved:"Saved successfully",deleted:"Deleted",done:"Done",
+loginT:"Log in",loginS:"Log in with your phone number and password.",identifier:"Phone number",loginBtn:"Log in",
+errUser:"Username must be 3–30 chars (letters, numbers, _)",errEmail:"Enter a valid email",errPass:"Password must be at least 8 characters",errTerms:"You must agree to the terms and privacy policy",errId:"Enter your phone number",errFill:"Fill in all required fields",errNet:"Could not reach the server, try again",loading:"Loading…",saving:"Saving…",saved:"Saved successfully",deleted:"Deleted",done:"Done",
 hello:"Hello",planLbl:"Plan",today:"Today",remaining:"Remaining",
 tabChat:"Try the agent",tabTasks:"Tasks",tabFiles:"Files",tabUsage:"Usage",tabByok:"My key (BYOK)",tabAccount:"Account",tabAdmin:"Admin",
 chatEmpty:"Ask in Arabic or English — search, image, code, file, or a recurring task.",chatPh:"Type your request… (Enter to send)",send:"Send",thinking:"The agent is working on it…",model:"Model",
@@ -2617,28 +2662,50 @@ function draw(){var v=q.value.trim().toLowerCase(),c=f.value;var items=CATALOG.f
 g.innerHTML=items.length?items.map(function(x){return '<div class="prov"><div class="row between"><h4>'+esc(x.n)+'</h4>'+statusChip(x.s)+'</div><p>'+esc(x.c)+'</p>'+(user?'<div style="margin-top:10px"><button class="btn small" data-connect="'+esc(x.n)+'">'+icon("link")+(lang==="ar"?"اربط":"Connect")+'</button></div>':"")+'</div>'}).join(""):'<p class="empty">—</p>';
 g.querySelectorAll("[data-connect]").forEach(function(b){b.onclick=function(){currentTab="connections";location.hash="#/dashboard";route();setTimeout(function(){var sel=document.querySelector("#linkForm select");if(sel)sel.focus();window.scrollTo(0,0)},350)}})}
 q.oninput=draw;f.onchange=draw;draw()}
-function landing(){var feats=[["route","f1t","f1s"],["tool","f2t","f2s"],["cloud","f3t","f3s"],["clock","f4t","f4s"],["hand","f5t","f5s"],["key","f6t","f6s"]];
-var h='<div class="hero"><div><span class="badge">'+icon("bolt")+t("heroBadge")+'</span><h1>'+t("hero1")+'<br><span class="grad">'+t("hero2")+'</span></h1><p class="lead">'+t("heroLead")+'</p>'
-+'<div class="cta"><a class="btn primary" href="#/register">'+icon("link")+t("startFree")+'</a><a class="btn" href="#/#catalog">'+t("seePlans")+'</a></div><p class="note">'+t("heroNote")+'</p></div>'
-+'<div class="hero-card"><div class="robot">'+robot(150)+'</div>'
-+[["route","m1t","m1s"],["tool","m2t","m2s"],["cloud","m3t","m3s"]].map(function(m){return '<div class="mini">'+icon(m[0])+'<div><b>'+t(m[1])+'</b><span>'+t(m[2])+'</span></div></div>'}).join("")+'</div></div>'
-+'<section id="features"><h2>'+t("featT")+'</h2><p class="sub">'+t("featS")+'</p><div class="grid">'
-+feats.map(function(f){return '<div class="card"><div class="iconbox">'+icon(f[0])+'</div><h3>'+t(f[1])+'</h3><p>'+t(f[2])+'</p></div>'}).join("")+'</div></section>'
-+'<section><h2>'+t("howT")+'</h2><p class="sub">'+t("howS")+'</p><div class="steps">'
-+[["s1t","s1s"],["s2t","s2s"],["s3t","s3s"]].map(function(s){return '<div class="step"><h3>'+t(s[0])+'</h3><p>'+t(s[1])+'</p></div>'}).join("")+'</div></section>'
-+'<section id="catalog"><h2>'+t("catalog")+'</h2><p class="sub">'+(lang==="ar"?"كل الخدمات والأدوات بحالتها الحقيقية. الشغالة تعمل فورًا، والتحتاج مفتاح تُفعّل برابط ربط، والخارجية روابط فقط بدون ادعاء اتصال.":"Every service and tool with its real status.")+'</p><div id="landingCatalog">'+catalogHtml(false)+'</div></section>'
-+'<section id="developers"><h2>'+t("developers")+'</h2><p class="sub">'+(lang==="ar"?"نقطة API واحدة وMCP لمطوّرين يربطوا تطبيقاتهم بوكيل TAKER. مفاتيحك من لوحة الاتصالات بعد التسجيل.":"One API endpoint and MCP for developers.")+'</p><div class="codebox">curl https://agent.takerhost.eu.cc/v1/chat/completions \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"taker-agent","messages":[{"role":"user","content":"اربطني بخدمتي"}]}\'\n\nMCP: POST https://agent.takerhost.eu.cc/mcp</div></section>'
-+'<section id="plans"><h2>'+t("plansT")+'</h2><p class="sub">'+t("plansS")+'</p><div class="plans">'
-+PLANS.map(function(p){return '<div class="plan'+(p.pop?" pop":"")+'">'+(p.pop?'<span class="tag">'+t("popular")+'</span>':"")+'<h3>'+planName(p.id)+'</h3><div class="price">$'+p.price+' <small>'+t("perMonth")+'</small></div><div class="sdg">'+(p.sdg?p.sdg.toLocaleString("en-US")+" SDG":"0 SDG")+' · '+p.msgs+" "+t("msgsDay")+'</div><ul>'
-+p.feats.map(function(f){return '<li>'+icon("check")+'<span>'+t(f)+'</span></li>'}).join("")+'</ul><a class="btn '+(p.pop?"primary":"")+'" href="#/register">'+(p.price?t("choose"):t("startNow"))+'</a></div>'}).join("")+'</div></section>'
+function whatsappCard(){var num="+249101301695",disp="+249 10 130 1695";
+var greet=lang==="ar"?"سلام وكيل TAKER، عايز أجربك":"Hi TAKER Agent, I want to try you";
+var link="https://wa.me/249101301695?text="+encodeURIComponent(greet);
+return '<div class="card" style="margin-bottom:14px;border-color:rgba(37,211,102,.45)"><div class="row between" style="flex-wrap:wrap;gap:10px"><div style="display:flex;gap:12px;align-items:center"><div class="iconbox" style="color:#25d366">'+icon("send")+'</div><div><h3 style="margin:0">'+(lang==="ar"?"وكيل TAKER على واتساب":"TAKER Agent on WhatsApp")+'</h3><p class="hint" style="margin:2px 0 0">'+(lang==="ar"?"راسل الوكيل مباشرة من واتساب — الزائر 5 رسائل تجريبية في اليوم، والمسجل برقمو حدود خطتو ومهامو.":"Message the agent directly on WhatsApp — guests get 5 trial messages/day, registered numbers get plan limits and tasks.")+'</p><p dir="ltr" style="margin:4px 0 0;font-weight:700;text-align:start">'+disp+'</p></div></div><div class="row" style="gap:8px"><a class="btn primary" href="'+link+'" target="_blank" rel="noopener">'+icon("send")+(lang==="ar"?"راسل في واتساب":"Chat on WhatsApp")+'</a><button class="btn" type="button" data-copy="'+num+'">'+t("copy")+'</button></div></div></div>'}
+function landing(){var ar=lang==="ar";
+function bub(who,txt){return '<div class="bub '+who+'">'+txt+'</div>'}
+function vig(time,title,rows){return '<div class="vig"><div class="time">'+time+' · '+title+'</div>'+rows.join("")+'</div>'}
+var h='<div class="hero"><div><span class="badge">'+icon("bolt")+(ar?"وكيلك الشخصي — مجاني للبداية، بدون بطاقة":"Your personal agent — free to start, no card")+'</span>'
++'<h1>'+(ar?'وكيلك الخاص.<br><span class="grad">راسلو بس.</span>':'Your own agent.<br><span class="grad">Just text it.</span>')+'</h1>'
++'<p class="lead">'+(ar?"يتذكر، يربط، ينفذ ويرجع ليك بالنتيجة. إنت تاخد الفضل. موقع ربط يوصّل وكيلك بخدماتك وأدواتك وقنواتك، ويشتغل عند طلبك فقط.":"It remembers, connects and gets things done — only when you ask. A connection site for your services, tools and channels.")+'</p>'
++'<div class="cta"><a class="btn primary" href="#/register">'+icon("link")+(ar?"سجل برقم تلفونك":"Register with your number")+'</a><a class="btn" href="https://wa.me/249101301695?text='+encodeURIComponent(ar?"سلام وكيل TAKER، عايز أجربك":"Hi TAKER Agent")+'" target="_blank" rel="noopener">'+icon("send")+(ar?"راسل الوكيل واتساب":"Text the agent")+'</a></div>'
++'<p class="note">'+(ar?"التسجيل برقم التلفون مع رمز تحقق عبر تيليغرام. الخطة المجانية 10 طلبات يومياً وبدون بطاقة.":"Phone registration, verified via Telegram. Free plan: 10 requests/day, no card.")+'</p></div></div>'
++'<div class="vignettes">'
++vig("08:14",ar?"شنو ناسي؟":"What am I forgetting?",[bub("me",ar?"يا وكيل، شنو ناسي اليوم؟":"hey, what am I forgetting today?"),bub("agent",ar?"حاجتين من مهامك: تقرير الجمعة، ومتابعة موقعك كل ساعة.":"Two things from your tasks."),bub("me",ar?"اعملهم الاتنين":"do both"),bub("agent",ar?"<b>تم.</b> التقرير اتجدول، والمتابعة شغالة — النتيجة بتوصلك هنا.":"<b>Done.</b> Scheduled and running.")])
++vig("13:02",ar?"اربط خدمتي":"Connect my service",[bub("me",ar?"اربط لي GitHub":"connect my GitHub"),bub("agent",ar?"عملت ليك رابط ربط آمن. افتحو ووافق، وأنا أكمل الباقي.":"Secure connect link created — open and approve."),bub("me",ar?"وافقت":"approved"),bub("agent",ar?"<b>اتربط.</b> هسي بقدر أقرأ مستودعاتك عند طلبك.":"<b>Connected.</b>")])
++vig("19:40",ar?"سعر الدولار والطقس":"Rates and weather",[bub("me",ar?"الدولار بكم؟ والطقس في الخرطوم؟":"dollar rate? Khartoum weather?"),bub("agent",ar?"بجيبهم ليك حيًا من أدواتي الشغالة، ما من ذاكرتي.":"Fetching live from my working tools."),bub("agent",ar?"<b>تم.</b> ولو عايزهم كل صباح، قول: كل يوم 8 صباحًا ابعتهم لي.":"<b>Done.</b> Ask for it daily at 8am.")])
++'</div>'
++'<section class="onenum"><h2>'+(ar?"رقم واحد. كل حاجة كنت ناوي تعملها.":"One number. Everything you meant to do.")+'</h2><p class="sub">'+(ar?"وكيل TAKER عندو رقم واتساب عام — أي زول يقدر يراسلو. والمسجل برقمو في الموقع يلقى خطتو ومهامو واتصالاتو.":"The agent has a public WhatsApp number anyone can text.")+'</p><div class="num">+249 10 130 1695</div><div style="height:14px"></div>'+whatsappCard()+'</section>'
++'<section id="features"><h2>'+(ar?"شنو يقدر يعمل ليك؟":"What can it do for you?")+'</h2><p class="sub">'+(ar?"أمثلة حقيقية من أدوات شغالة فعليًا — والتحتاج مفتاح مكتوب عليها تحتاج مفتاح، بدون ادعاء.":"Real examples from working tools; key-gated ones are labeled.")+'</p><div class="grid">'
++[["clock",ar?"مهام متكررة بلغتك":"Recurring tasks",ar?"«كل يوم 8 صباحًا لخص لي الأخبار» — تتجدول بتوقيت الخرطوم، وتقدر توقفها أو تحذفها أي وقت.":"Schedule in plain language, Khartoum time."],["link",ar?"روابط ربط لأي حاجة":"Connect links",ar?"رابط آمن + QR لأي خدمة: مفتاح API، ويبهوك، MCP، أو أي خدمة REST. ينتهي ويُلغى وقت ما عايز.":"Secure link + QR for any service."],["tool",ar?"أدوات يومية شغالة":"Daily tools",ar?"طقس، مواقيت صلاة، سعر الدولار، ترجمة، أخبار، أماكن، صور وبحث ويب — 24 أداة حية متحققة.":"Weather, prayer, rates, translation, news — 24 live tools."],["cloud",ar?"كمبيوتر سحابي وملفات":"Cloud computer",ar?"مساحة ملفات معزولة ليك براك: احفظ، اقرأ، وحلّل ملفاتك وCSV ومستنداتك.":"Your isolated file workspace."],["key",ar?"مفتاحك الخاص BYOK":"Bring your own key",ar?"وصّل مفتاح نموذجك الخاص مشفرًا ومقنّعًا، ورسائلو ما بتتحسب من حدّ خطتك.":"Encrypted, masked, off your quota."],["route",ar?"للمطورين: API وMCP":"For developers",ar?"نقطة API واحدة متوافقة ومفاتيح خاصة بيك، ونقطة MCP تربط أدواتك الخارجية.":"One API endpoint plus MCP."]]
+.map(function(f){return '<div class="card"><div class="iconbox">'+icon(f[0])+'</div><h3>'+f[1]+'</h3><p>'+f[2]+'</p></div>'}).join("")+'</div></section>'
++'<section><h2>'+(ar?"مهام متكررة بلا حدود. اكتبها زي رسالة.":"Automations, written like a text.")+'</h2><p class="sub">'+(ar?"قولها بالعربي وخلاص. الوكيل يأكد ليك الموعد الجاي بتوقيت الخرطوم، وكل تنفيذ بيتسجل.":"Say it in Arabic; every run is logged.")+'</p><div class="steps">'
++[[ar?"سجل برقم تلفونك":"Register by phone",ar?"رقم + اسم + كلمة مرور، ورمز تحقق عبر تيليغرام — بدون إيميل وبدون بطاقة.":"Number + name + password, Telegram verification."],[ar?"اربط خدماتك":"Connect services",ar?"اختار من الكتالوج أو اصنع رابط ربط لأي حاجة عندها API.":"Pick from the catalog or make a connect link."],[ar?"اطلب، وهو ينفذ":"Ask, it does",ar?"من الموقع أو واتساب. عند طلبك فقط — ما في شغل من وراك.":"From the site or WhatsApp, only when asked."]]
+.map(function(x){return '<div class="step"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>'}).join("")+'</div></section>'
++'<section id="catalog"><h2>'+t("catalog")+'</h2><p class="sub">'+(ar?"كل الخدمات والأدوات بحالتها الحقيقية: شغالة، تحتاج مفتاح، أو خارجية روابط فقط.":"Every service with its real status.")+'</p><div id="landingCatalog">'+catalogHtml(false)+'</div></section>'
++'<section><h2>'+(ar?"خصوصيتك خط أحمر":"Private by design")+'</h2><p class="sub">'+(ar?"إنت البتقرر الوكيل يعرف شنو ويشارك شنو.":"You decide what it knows and shares.")+'</p><div class="privgrid">'
++[[ar?"مشفر":"Encrypted",ar?"مفاتيحك مشفرة ومقنّعة، وما بتظهر تاني بعد حفظها.":"Keys encrypted and masked."],[ar?"بيسأل أول":"Checks first",ar?"قبل أي تعديل أو إرسال ما طلبتو، بياخد موافقتك.":"Asks before anything unrequested."],[ar?"ما في شغل من وراك":"Nothing behind your back",ar?"بيشتغل عند طلبك أو في مهامك المجدولة بس.":"Only on request or your schedule."],[ar?"معزول ليك براك":"Isolated",ar?"ملفاتك ومهامك واتصالاتك منفصلة عن أي مستخدم تاني.":"Your data is isolated."],[ar?"حالة حقيقية":"Honest status",ar?"الشغالة شغالة، والتحتاج مفتاح مكتوب عليها — ما في ادعاء اتصال وهمي.":"No fake connected claims."],[ar?"اقطع أي ربط":"Disconnect anytime",ar?"أي اتصال أو رابط تقدر تلغيه بضغطة.":"Revoke any connection in one tap."]]
+.map(function(x){return '<div class="card"><h3 style="margin-top:0">'+x[0]+'</h3><p>'+x[1]+'</p></div>'}).join("")+'</div></section>'
++'<section id="plans"><h2>'+(ar?"ابدأ مجانًا.":"Start free.")+'</h2><p class="sub">'+(ar?"بدون بطاقة وبدون انتظار. الخطة المجانية 10 طلبات يومياً، والمدفوعة ترفع حدّك.":"No card, no waitlist.")+'</p>'
++'<div class="receipt"><div class="rrow"><b>وكيل TAKER</b><span>'+(ar?"وكيلك الشخصي":"Your agent")+'</span></div>'
++PLANS.map(function(p){return '<div class="rrow"><span>'+planName(p.id)+' · '+p.msgs+' '+(ar?"طلب/يوم":"req/day")+'</span><span>'+(p.price?"$"+p.price+" / "+(p.sdg?p.sdg.toLocaleString("en-US")+" SDG":""):(ar?"مجانًا":"Free"))+'</span></div>'}).join("")
++'<div class="rrow"><span>'+(ar?"روابط ربط + كتالوج خدمات":"Connect links + catalog")+'</span><span>'+(ar?"مشمول":"incl.")+'</span></div>'
++'<div class="rrow"><span>'+(ar?"واتساب + مهام متكررة":"WhatsApp + recurring")+'</span><span>'+(ar?"مشمول":"incl.")+'</span></div>'
++'<div class="rrow rtot"><span>'+(ar?"البداية":"To start")+'</span><span>$0.00</span></div>'
++'<p style="text-align:center;margin:16px 0 4px"><b>'+(ar?"شكرًا إنك ما عملتها بنفسك.":"Thanks for not doing it yourself.")+'</b></p></div>'
++'<div class="plans" style="margin-top:22px">'+PLANS.map(function(p){return '<div class="plan'+(p.pop?" pop":"")+'">'+(p.pop?'<span class="tag">'+t("popular")+'</span>':"")+'<h3>'+planName(p.id)+'</h3><div class="price">$'+p.price+' <small>'+t("perMonth")+'</small></div><div class="sdg">'+(p.sdg?p.sdg.toLocaleString("en-US")+" SDG":"0 SDG")+' · '+p.msgs+" "+t("msgsDay")+'</div><ul>'+p.feats.map(function(f){return '<li>'+icon("check")+'<span>'+t(f)+'</span></li>'}).join("")+'</ul><a class="btn '+(p.pop?"primary":"")+'" href="#/register">'+(p.price?t("choose"):t("startNow"))+'</a></div>'}).join("")+'</div></section>'
 +'<section id="faq" class="faq"><h2>'+t("faqT")+'</h2><div style="height:14px"></div>'
 +[["q1","a1"],["q2","a2"],["q3","a3"],["q4","a4"],["q5","a5"]].map(function(q){return '<details><summary>'+t(q[0])+'</summary><p>'+t(q[1])+'</p></details>'}).join("")+'</section>'
++'<section class="finalcta"><h2>'+(ar?"دورك هسي.":"Your move.")+'</h2><p class="sub">'+(ar?"كل حاجة في الصفحة دي بدت برسالة واحدة. رسالتك جاهزة.":"Everything here started with one text.")+'</p><div class="cta" style="justify-content:center"><a class="btn primary" href="https://wa.me/249101301695?text='+encodeURIComponent(ar?"سلام وكيل TAKER":"Hi TAKER Agent")+'" target="_blank" rel="noopener">'+icon("send")+(ar?"راسل وكيل TAKER":"Text TAKER Agent")+'</a><a class="btn" href="#/register">'+(ar?"سجل برقم تلفونك":"Register by phone")+'</a></div><p class="note">'+(ar?"مجانًا للبداية. بدون بطاقة. التسجيل برقم التلفون بس.":"Free to start. No card. Phone only.")+'</p></section>'
 +footer();return h}
+
 function footer(){return '<footer><div class="foot"><span>'+robot(30)+'</span><span>'+t("rights")+'</span><div class="spacer"></div><a href="#/terms">'+t("terms")+'</a><a href="#/privacy">'+t("privacy")+'</a></div></footer>'}
 function authForm(mode){var reg=mode==="register";
 return '<div class="panel"><div style="text-align:center">'+robot(84)+'</div><h2>'+t(reg?"regT":"loginT")+'</h2><p class="sub">'+t(reg?"regS":"loginS")+'</p><div class="err" id="formErr"></div>'
-+'<a class="btn" style="width:100%;padding:12px;margin-bottom:14px" href="/auth/google/login">'+icon("globe")+(lang==="ar"?"المتابعة باستخدام Google":"Continue with Google")+'</a>'
-+'<p class="hint" style="text-align:center;margin:0 0 14px">'+(lang==="ar"?"أو برقم تلفونك":"or with your phone")+'</p>'
 +'<form id="authForm" novalidate>'
 +(reg?'<div class="field"><label>'+(lang==="ar"?"رقم التلفون":"Phone number")+'</label><input name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="+2499xxxxxxxx"><div class="hint">'+(lang==="ar"?"سوداني يبدأ 09 أو +249 — رمز التحقق عبر تيليغرام":"Sudanese 09 or +249 — verification via Telegram")+'</div></div>'
 +'<div class="field"><label>'+(lang==="ar"?"الاسم":"Name")+'</label><input name="name" autocomplete="name"></div>'
@@ -2840,7 +2907,7 @@ function bindCopy(root){drawQrs(root);(root||document).querySelectorAll("[data-c
 if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(function(){toast(t("copied"))},function(){toast(v)});
 else toast(v)}})}
 async function tabConnections(){var b=$("#tabBody");
-b.innerHTML='<h3 style="margin:0 0 4px">'+(lang==="ar"?"مركز الاتصالات":"Connections hub")+'</h3><p class="sub">'+t("connS")+'</p><div class="hubgrid" id="hubCounters"></div><div class="err" id="cErr"></div><div id="cSecret"></div>'
+b.innerHTML='<h3 style="margin:0 0 4px">'+(lang==="ar"?"مركز الاتصالات":"Connections hub")+'</h3><p class="sub">'+t("connS")+'</p><div class="hubgrid" id="hubCounters"></div>'+whatsappCard()+'<div class="err" id="cErr"></div><div id="cSecret"></div>'
 +'<div class="grid2" style="margin-bottom:14px">'
 +'<form id="linkForm" class="card"><h4 style="margin:0 0 12px">'+icon("link")+" "+t("connLinkT")+'</h4>'
 +'<div class="field"><label>'+t("connService")+'</label><select name="service">'
@@ -2863,7 +2930,7 @@ b.innerHTML='<h3 style="margin:0 0 4px">'+(lang==="ar"?"مركز الاتصال�
 +'<h3 style="margin:0 0 12px">'+t("connListT")+'</h3><div class="list" id="connList"><p class="empty">'+t("loading")+'</p></div>'
 +'<h3 style="margin:24px 0 12px">'+t("catalog")+'</h3>'+catalogHtml(true)
 +'<h3 style="margin:24px 0 12px">'+t("connAuditT")+'</h3><div id="connAudit"><p class="empty">'+t("loading")+'</p></div>';
-bindCatalog();
+bindCatalog();bindCopy(b);
 function showErr(m){var e=$("#cErr");e.textContent=m;e.style.display="block";window.scrollTo(0,0)}
 async function load(){try{var d=await api("/api/connections");var conns=d.connections||[];var list=$("#connList");
 var hc=$("#hubCounters");if(hc)hc.innerHTML='<div class="counter"><b>'+conns.length+'</b><span>'+(lang==="ar"?"اتصال نشط":"Active connections")+'</span></div><div class="counter"><b>'+(d.pending_links||[]).length+'</b><span>'+(lang==="ar"?"رابط ربط معلّق":"Pending links")+'</span></div><div class="counter"><b>'+CATALOG.filter(function(x){return x.s==="live"}).length+'</b><span>'+(lang==="ar"?"خدمة شغالة":"Live services")+'</span></div><div class="counter"><b>'+esc(user.remaining!=null?user.remaining:"—")+'</b><span>'+t("remaining")+" "+t("today")+'</span></div>';
@@ -2985,7 +3052,7 @@ catch(ex){$("#usersWrap").innerHTML='<p class="empty">'+esc(ex.message)+'</p>'}}
 async function route(){var hash=location.hash||"#/";
 var anchor="";var m=hash.match(/^#\/#(.+)$/);if(m){anchor=m[1];hash="#/"}
 var app=$("#app");
-if(hash==="#/"||hash==="#"){app.innerHTML=landing();bindCatalog();
+if(hash==="#/"||hash==="#"){app.innerHTML=landing();bindCatalog();bindCopy(app);
 if(anchor){var el=document.getElementById(anchor);if(el)setTimeout(function(){el.scrollIntoView({behavior:"smooth"})},30)}else window.scrollTo(0,0);return}
 if(hash==="#/register"){if(user){location.hash="#/dashboard";return}app.innerHTML=authForm("register");bindAuth("register");window.scrollTo(0,0);return}
 if(hash==="#/login"){if(user){location.hash="#/dashboard";return}app.innerHTML=authForm("login");bindAuth("login");window.scrollTo(0,0);return}
@@ -2994,7 +3061,7 @@ if(hash==="#/privacy"){app.innerHTML=legal("privacy");window.scrollTo(0,0);retur
 if(hash==="#/dashboard"){if(!authChecked)await refreshMe();
 if(!user){location.hash="#/login";return}
 app.innerHTML=dashboard();bindDash();window.scrollTo(0,0);return}
-app.innerHTML=landing();bindCatalog()}
+app.innerHTML=landing();bindCatalog();bindCopy(app)}
 window.addEventListener("hashchange",route);
 applyDir();renderNav();
 refreshMe().then(function(){renderNav();route()});

@@ -154,7 +154,7 @@ npx wrangler d1 execute taker-router-db --remote \
   وبيظهروا `external` في لوحة الأدمن — بدون ادعاء اتصال.
 - التراجع: `npx wrangler rollback` أو إعادة نشر bundle سابق.
 
-## تحديث 2026-12-17: موقع ربط + تسجيل برقم التلفون + Google
+## تحديث 2026-12-17: موقع ربط + تسجيل برقم التلفون فقط
 - الواجهة موقع ربط: مركز اتصالات هو الرئيسية، كتالوج خدمات قابل للبحث
   (78 مدخلًا بحالة شغالة/تحتاج مفتاح/خارجية)، قسم مطورين بمفاتيح API
   (`/api/api-keys`، المفتاح hash فقط) ونقطة `POST /v1/chat/completions`
@@ -169,13 +169,4 @@ npx wrangler d1 execute taker-router-db --remote \
   الموقع بيتابع `POST /api/register/phone/status` وبيدخل المستخدم تلقائيًا.
   الدخول برقم التلفون + كلمة مرور؛ حسابات الإيميل القديمة شغالة.
   رقم واتساب الأساسي ما بيستخدم أبدًا لإرسال أكواد للعامة.
-- المتابعة باستخدام Google: `GET /auth/google/login` +
-  `/auth/google/login-callback` بدون رمز تحقق. رابط الرجوع
-  `https://agent.takerhost.eu.cc/auth/google/login-callback` اتضاف
-  واتحقق في مشروع taker-host-517809 (2026-12-17). سر العميل ما بيدخل
-  الـWorker أبدًا: الكود بيتبعت server-to-server لنقطة
-  `POST /api/auth/oauth/google/agent-exchange` في باك إند TAKER HOST
-  (بيبدّلو بسرّه الموجود ويرجع البروفايل بس)، مصادقة بسر داخلي مشترك
-  بيتولّد على السيرفر وبيتحفظ مشفّر AES-GCM في D1 عبر نقطة إعداد لمرة
-  واحدة `POST /auth/google/internal-setup` (توكن إعداد مؤقت + انتهاء).
-  حالة التفعيل: `GET /auth/google/login/status`.
+- قرار TAKER النهائي 2026-12-17: التسجيل والدخول برقم التلفون فقط؛ لا زر Google في الواجهة، ومسارات Google-login/setup القديمة ترجع 410 بالعربي.
