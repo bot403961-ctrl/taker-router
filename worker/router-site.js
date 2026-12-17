@@ -215,6 +215,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS phone_verifications (
+  id TEXT PRIMARY KEY, phone TEXT NOT NULL, display_name TEXT, password_hash TEXT NOT NULL,
+  code_hash TEXT NOT NULL, token_hash TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL, consumed_at TEXT, user_id INTEGER, telegram_id TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS api_keys (
+  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, key_hash TEXT UNIQUE NOT NULL,
+  masked TEXT, created_at TEXT NOT NULL, last_used_at TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_memory_user ON memory_notes(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_calendar_user ON calendar_events(user_id, time);
@@ -232,7 +241,13 @@ function ensureSchema(env) {
   if (!schemaReady) {
     const stmts = SCHEMA_SQL.split(';').map((s) => s.trim()).filter(Boolean)
       .map((s) => env.DB.prepare(s));
-    schemaReady = env.DB.batch(stmts).catch((e) => { schemaReady = null; throw e; });
+    schemaReady = (async () => {
+      await env.DB.batch(stmts);
+      for (const col of ['phone TEXT', 'phone_verified INTEGER NOT NULL DEFAULT 0', 'display_name TEXT']) {
+        try { await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run(); } catch {}
+      }
+      try { await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL').run(); } catch {}
+    })().catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;
 }
@@ -329,7 +344,7 @@ async function getUser(env, request) {
 const isAdminRole = (u) => u && (u.role === 'admin' || u.role === 'owner');
 function publicUser(u) {
   return {
-    id: u.id, username: u.username, email: u.email, role: u.role, plan: u.plan,
+    id: u.id, username: u.username, email: u.email, phone: u.phone || null, phone_verified: !!u.phone_verified, display_name: u.display_name || null, role: u.role, plan: u.plan,
     suspended: !!u.suspended, created_at: u.created_at,
     byok: { configured: !!u.byok_enc, masked: u.byok_masked || null, model: u.byok_model || null, base_url: u.byok_base_url || null },
   };
@@ -924,6 +939,191 @@ const DISPOSABLE_DOMAINS = new Set([
   'yopmail.com', 'throwaway.email', 'sharklasers.com', 'getnada.com', 'dispostable.com',
   'fakeinbox.com', 'trashmail.com', 'maildrop.cc', 'mintemail.com', 'tempinbox.com',
 ]);
+
+export function normalizePhone(raw) {
+  let d = String(raw || '').replace(/[^\d+]/g, '');
+  if (d.startsWith('00')) d = '+' + d.slice(2);
+  if (!d.startsWith('+')) {
+    if (d.startsWith('0')) d = '+249' + d.slice(1);
+    else if (d.startsWith('249')) d = '+' + d;
+    else if (d.length === 9) d = '+249' + d;
+    else d = '+' + d;
+  }
+  return /^\+[1-9]\d{7,14}$/.test(d) ? d : null;
+}
+const TELEGRAM_BOT = 'TAKERHOSTSupportbot';
+async function handlePhoneRegister(env, request) {
+  if (!(await rateLimit(env, `phonereg:${clientIp(request)}`, 5, 3600))) return err('محاولات كتيرة، حاول بعد ساعة', 429);
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  if (body.website || body.company || body.nickname) return err('تعذر إنشاء الحساب');
+  const phone = normalizePhone(body.phone);
+  const name = String(body.name || '').trim().slice(0, 60);
+  const password = String(body.password || '');
+  if (!body.terms) return err('لازم توافق على شروط الاستخدام');
+  if (!phone) return err('اكتب رقم تلفون صحيح بصيغة دولية، مثال +2499xxxxxxxx');
+  if (!name) return err('اكتب اسمك');
+  if (password.length < 8) return err('كلمة المرور لازم 8 حروف على الأقل');
+  if (!(await rateLimit(env, `phonereg-num:${phone}`, 3, 3600))) return err('طلبات تحقق كتيرة لهذا الرقم، حاول بعد ساعة', 429);
+  const exists = await env.DB.prepare('SELECT id FROM users WHERE phone=?').bind(phone).first();
+  if (exists) return err('الرقم ده مسجل قبل كده، سجل دخول برقمك', 409);
+  const code = String(Math.floor(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const token = b64url(randBytes(24));
+  const id = b64url(randBytes(12));
+  const expires = new Date(Date.now() + 10 * 60000).toISOString();
+  await env.DB.prepare('DELETE FROM phone_verifications WHERE phone=? AND consumed_at IS NULL').bind(phone).run();
+  await env.DB.prepare(`INSERT INTO phone_verifications
+    (id,phone,display_name,password_hash,code_hash,token_hash,attempts,expires_at,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?)`)
+    .bind(id, phone, name, await hashPassword(password), await sha256Hex(code), await sha256Hex(token), 0, expires, nowIso()).run();
+  return json({ ok: true, pending: true, phone, code, expires_at: expires,
+    telegram_url: `https://t.me/${TELEGRAM_BOT}?start=verify_${code}`,
+    poll_token: token,
+    instructions_ar: 'افتح رابط تيليغرام، اضغط Start، وبعدها شارك رقمك بزر مشاركة الرقم. لازم رقم تيليغرام يكون نفس رقم التسجيل.' }, 201);
+}
+async function handlePhoneStatus(env, request) {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const token = String(body.poll_token || '');
+  if (!token) return err('رمز المتابعة ناقص');
+  const row = await env.DB.prepare('SELECT * FROM phone_verifications WHERE token_hash=?')
+    .bind(await sha256Hex(token)).first();
+  if (!row) return err('طلب التحقق غير موجود', 404);
+  if (!row.consumed_at) {
+    if (row.expires_at <= nowIso()) return json({ ok: true, status: 'expired' });
+    return json({ ok: true, status: 'pending' });
+  }
+  if (!row.user_id) return json({ ok: true, status: 'pending' });
+  const user = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(row.user_id).first();
+  if (!user) return err('الحساب غير موجود', 404);
+  if (user.suspended) return err('الحساب موقوف، تواصل مع الدعم', 403);
+  const cookie = await createSession(env, user.id);
+  return json({ ok: true, status: 'verified', user: publicUser(user), usage: usageView(user, await usageToday(env, user.id)) }, 200, { 'set-cookie': cookie });
+}
+async function handleTelegramConfirm(env, request) {
+  if (!(await rateLimit(env, `tgconfirm:${clientIp(request)}`, 30, 3600))) return err('محاولات كتيرة', 429);
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const code = String(body.code || '').trim();
+  const phone = normalizePhone(body.phone);
+  if (!/^\d{6}$/.test(code) || !phone) return err('بيانات التحقق غير صحيحة');
+  const row = await env.DB.prepare(
+    'SELECT * FROM phone_verifications WHERE phone=? AND consumed_at IS NULL ORDER BY created_at DESC')
+    .bind(phone).first();
+  if (!row) return err('ما في طلب تحقق لهذا الرقم، سجل من الموقع أول', 404);
+  if (row.expires_at <= nowIso()) return err('انتهت صلاحية الرمز، اطلب رمز جديد من الموقع', 410);
+  if (row.attempts >= 5) return err('محاولات كتيرة، اطلب رمز جديد من الموقع', 429);
+  if (!timingSafeEqual(await sha256Hex(code), row.code_hash)) {
+    await env.DB.prepare('UPDATE phone_verifications SET attempts=attempts+1 WHERE id=?').bind(row.id).run();
+    return err('الرمز غير صحيح', 401);
+  }
+  const exists = await env.DB.prepare('SELECT id FROM users WHERE phone=?').bind(phone).first();
+  if (exists) return err('الرقم مسجل قبل كده', 409);
+  let username = 'u' + phone.replace(/\D/g, '');
+  const clash = await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first();
+  if (clash) username += b64url(randBytes(3)).replace(/[^A-Za-z0-9]/g, '').slice(0, 4);
+  const email = `phone${phone.replace(/\D/g, '')}@phone.taker-agent.local`;
+  const ins = await env.DB.prepare(
+    `INSERT INTO users (username,email,password_hash,role,plan,created_at,phone,phone_verified,display_name)
+     VALUES (?,?,?,?,?,?,?,?,?)`)
+    .bind(username, email, row.password_hash, 'user', 'free', nowIso(), phone, 1, row.display_name).run();
+  await env.DB.prepare('UPDATE phone_verifications SET consumed_at=?,user_id=?,telegram_id=? WHERE id=?')
+    .bind(nowIso(), ins.meta.last_row_id, String(body.telegram_id || ''), row.id).run();
+  return json({ ok: true, verified: true });
+}
+
+async function handleGoogleLoginStart(env, request, url, origin) {
+  const p = OAUTH_PROVIDERS.google;
+  const missing = [p.clientIdEnv, p.clientSecretEnv].filter((k) => !env[k]);
+  if (missing.length) {
+    const payload = { error: 'المتابعة باستخدام Google غير مفعّلة بعد: لازم إضافة رابط الرجوع في Google Cloud Console ووضع بيانات OAuth في أسرار الـWorker.',
+      code: 'GOOGLE_LOGIN_NOT_CONFIGURED', missing, redirect_uri: `${origin}/auth/google/login-callback` };
+    if ((request.headers.get('accept') || '').includes('text/html')) {
+      return htmlResponse(connectPageHtml('المتابعة باستخدام Google',
+        `<h1>المتابعة باستخدام Google غير مفعّلة بعد</h1><p class="warn">${escHtml(payload.error)}</p><p>رابط الرجوع المطلوب إضافته: <code>${escHtml(payload.redirect_uri)}</code></p><p><a class="btn" href="/#/register">سجل برقم تلفونك</a></p>`), 501);
+    }
+    return json(payload, 501);
+  }
+  const state = await signToken(env, { svc: 'google', purpose: 'login', exp: Math.floor(Date.now() / 1000) + 900, nonce: randId() });
+  const params = new URLSearchParams({ client_id: env[p.clientIdEnv], redirect_uri: `${origin}/auth/google/login-callback`,
+    response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account' });
+  return Response.redirect(`${p.authorizeUrl}?${params.toString()}`, 302);
+}
+async function handleGoogleLoginCallback(env, url, origin) {
+  const p = OAUTH_PROVIDERS.google;
+  const page = (t, inner, st = 200) => htmlResponse(connectPageHtml(t, inner), st);
+  if (!env[p.clientIdEnv] || !env[p.clientSecretEnv]) return page('المتابعة باستخدام Google', '<h1 class="err">غير مفعّلة بعد</h1>', 501);
+  const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state') ? await verifyToken(env, url.searchParams.get('state')) : null;
+  if (!code || !state || state.purpose !== 'login') return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل</h1><p>الحالة غير صالحة أو منتهية.</p>', 400);
+  const tokRes = await fetch(p.tokenUrl, { method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+    body: new URLSearchParams({ client_id: env[p.clientIdEnv], client_secret: env[p.clientSecretEnv], code,
+      redirect_uri: `${origin}/auth/google/login-callback`, grant_type: 'authorization_code' }) });
+  const tok = await tokRes.json().catch(() => ({}));
+  if (!tokRes.ok || !tok.access_token) return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل</h1>', 502);
+  const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${tok.access_token}` } });
+  const info = await infoRes.json().catch(() => ({}));
+  const email = String(info.email || '').toLowerCase();
+  if (!email || info.email_verified === false) return page('فشل الدخول', '<h1 class="err">بريد جوجل غير مؤكد</h1>', 400);
+  let user = await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
+  if (!user) {
+    let username = email.split('@')[0].replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 24) || 'user';
+    if (username.length < 3) username = 'user' + username;
+    if (await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first()) {
+      username += b64url(randBytes(3)).replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
+    }
+    const ins = await env.DB.prepare(
+      `INSERT INTO users (username,email,password_hash,role,plan,created_at,display_name) VALUES (?,?,?,?,?,?,?)`)
+      .bind(username, email, await hashPassword(b64url(randBytes(24))), 'user', 'free', nowIso(), String(info.name || '').slice(0, 60)).run();
+    user = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(ins.meta.last_row_id).first();
+  }
+  if (user.suspended) return page('الحساب موقوف', '<h1 class="err">الحساب موقوف، تواصل مع الدعم</h1>', 403);
+  const cookie = await createSession(env, user.id);
+  return new Response(null, { status: 302, headers: { location: '/#/dashboard', 'set-cookie': cookie, ...SECURITY_HEADERS } });
+}
+async function handleApiKeys(env, request, user, rest) {
+  if (rest.length === 0 && request.method === 'GET') {
+    const rows = await env.DB.prepare('SELECT id,name,masked,created_at,last_used_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC').bind(user.id).all();
+    return json({ keys: rows.results });
+  }
+  if (rest.length === 0 && request.method === 'POST') {
+    const { body } = await readBody(request);
+    const key = 'tak_' + b64url(randBytes(32));
+    const id = randId();
+    await env.DB.prepare('INSERT INTO api_keys (id,user_id,name,key_hash,masked,created_at) VALUES (?,?,?,?,?,?)')
+      .bind(id, user.id, String(body.name || 'API key').slice(0, 60), await sha256Hex(key), maskKey(key), nowIso()).run();
+    return json({ ok: true, id, api_key: key, masked: maskKey(key) }, 201);
+  }
+  if (rest.length === 1 && request.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM api_keys WHERE id=? AND user_id=?').bind(rest[0], user.id).run();
+    return json({ ok: true });
+  }
+  return err('غير موجود', 404);
+}
+async function handleV1Chat(env, request) {
+  const auth = request.headers.get('authorization') || '';
+  const key = auth.replace(/^Bearer\s+/i, '');
+  if (!key) return err('مفتاح API مطلوب', 401);
+  const row = await env.DB.prepare(
+    'SELECT u.* FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.key_hash=?').bind(await sha256Hex(key)).first();
+  if (!row || row.suspended) return err('مفتاح API غير صالح', 401);
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const msgs = Array.isArray(body.messages) ? body.messages : [];
+  const prompt = msgs.filter((m) => m && m.role === 'user').map((m) => String(m.content || '')).join('\n').trim();
+  if (!prompt) return err('messages مطلوبة');
+  const out = await runAgent(env, row, prompt, { origin: new URL(request.url).origin });
+  if (out.cost > 0 && !isAdminRole(row)) {
+    const used = await usageToday(env, row.id);
+    if (used + out.cost > (PLAN_LIMITS[row.plan] ?? PLAN_LIMITS.free)) return err('خلص حد خطتك اليومي', 429);
+    await env.DB.prepare(`INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
+      ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`).bind(row.id, khartoumDay(), out.cost).run();
+  }
+  await env.DB.prepare('UPDATE api_keys SET last_used_at=? WHERE key_hash=?').bind(nowIso(), await sha256Hex(key)).run();
+  return json({ id: 'chatcmpl-' + randId(), object: 'chat.completion', model: out.model,
+    choices: [{ index: 0, message: { role: 'assistant', content: out.reply }, finish_reason: 'stop' }] });
+}
 async function handleRegister(env, request) {
   if (!(await rateLimit(env, `reg:${clientIp(request)}`, 5, 3600))) return err('محاولات كثيرة، حاول بعد ساعة', 429);
   const { body, error } = await readBody(request);
@@ -954,8 +1154,9 @@ async function handleLogin(env, request) {
   if (!(await rateLimit(env, `login:${clientIp(request)}:${idf.toLowerCase()}`, 10, 900))) {
     return err('محاولات دخول كثيرة، حاول بعد 15 دقيقة', 429);
   }
-  const user = await env.DB.prepare('SELECT * FROM users WHERE username=? OR email=?')
-    .bind(idf, idf.toLowerCase()).first();
+  const phoneId = normalizePhone(idf);
+  const user = await env.DB.prepare('SELECT * FROM users WHERE username=? OR email=? OR phone=?')
+    .bind(idf, idf.toLowerCase(), phoneId || idf).first();
   if (!user || !(await verifyPassword(String(body.password || ''), user.password_hash))) {
     return err('بيانات الدخول غير صحيحة', 401);
   }
@@ -3180,6 +3381,10 @@ export default {
         await ensureSchema(env);
         return handleMcp(env, request);
       }
+      if (path === '/auth/google/login' && request.method === 'GET') { await ensureSchema(env); return handleGoogleLoginStart(env, request, url, origin); }
+      if (path === '/auth/google/login-callback' && request.method === 'GET') { await ensureSchema(env); return handleGoogleLoginCallback(env, url, origin); }
+      if (path === '/v1/models' && request.method === 'GET') return json({ object: 'list', data: [{ id: 'taker-agent', object: 'model', owned_by: 'taker' }] });
+      if (path === '/v1/chat/completions' && request.method === 'POST') { await ensureSchema(env); return handleV1Chat(env, request); }
       if (seg[0] === 'auth' && seg[1] && seg[2] === 'start' && request.method === 'GET') {
         await ensureSchema(env);
         return handleOAuthStart(env, request, seg[1], url, origin);
@@ -3197,6 +3402,9 @@ export default {
       const [head, ...rest] = parts;
       const method = request.method;
 
+      if (head === 'register' && rest[0] === 'phone' && rest[1] === 'status' && method === 'POST') return handlePhoneStatus(env, request);
+      if (head === 'register' && rest[0] === 'phone' && method === 'POST') return handlePhoneRegister(env, request);
+      if (head === 'phone' && rest[0] === 'telegram-confirm' && method === 'POST') return handleTelegramConfirm(env, request);
       if (head === 'register' && method === 'POST') return handleRegister(env, request);
       if (head === 'login' && method === 'POST') return handleLogin(env, request);
       if (head === 'logout' && method === 'POST') return handleLogout(env, request);
@@ -3217,6 +3425,7 @@ export default {
       }
       if (head === 'tools' && rest.length === 0) return handleTools(env, request, user);
       if (head === 'connections') return handleConnections(env, request, user, rest, url.origin);
+      if (head === 'api-keys') return handleApiKeys(env, request, user, rest);
       if (head === 'tasks') return handleTasks(env, request, user, url, rest);
       if (head === 'files') return handleFiles(env, request, user, url, rest[0]);
       if (head === 'byok') return handleByok(env, request, user, rest[0]);
@@ -3244,7 +3453,7 @@ export default {
 };
 
 // Pure-ish helpers exported for smoke tests; Workers ignores extra exports.
-export const __test = {
+export const __test = { normalizePhone,
   parseConnectCommand, normalizeArabic, parseCsv, toolCsvAnalyze,
   toolDocumentRead, toolImageGenerate, executeExtraTool, extraToolViews,
   isPrivateHost, validatePublicUrl, mcpToolList, formatToolReply,
