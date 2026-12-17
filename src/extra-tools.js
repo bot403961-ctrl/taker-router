@@ -174,6 +174,7 @@ const WEATHER_AR = {
 };
 
 // ---------------------------------------------------------------- class
+const SD_CITIES={'الخرطوم':'Khartoum','أم درمان':'Omdurman','ام درمان':'Omdurman','بحري':'Khartoum Bahri','بورتسودان':'Port Sudan','مدني':'Wad Madani','ود مدني':'Wad Madani','الأبيض':'El Obeid','كسلا':'Kassala','عطبرة':'Atbara','نيالا':'Nyala','الفاشر':'El Fasher','القضارف':'Gedaref','كوستي':'Kosti','دنقلا':'Dongola','شندي':'Shendi','حلفا':'Wadi Halfa','الدمازين':'Ed Damazin','سنار':'Sennar','الجنينة':'Geneina','زالنجي':'Zalingei'};
 class ExtraTools {
   constructor({ env = process.env, fetchImpl = fetch, storeDir = null, lookupImpl = null } = {}) {
     this.env = env; this.fetch = fetchImpl; this.storeDir = storeDir; this.lookupImpl = lookupImpl;
@@ -263,11 +264,11 @@ class ExtraTools {
     let { latitude, longitude, city } = args;
     let place = city || 'الخرطوم';
     if (latitude == null || longitude == null) {
-      const q = city || 'Khartoum';
+      const q = SD_CITIES[city] || city || 'Khartoum';
       const geo = await this.getJson(
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ar&format=json`,
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=ar&format=json`,
         {}, 'بحث المدينة');
-      const hit = geo.results && geo.results[0];
+      const hit = (geo.results || []).find((r) => r.country_code === 'SD') || (geo.results || []).sort((a,b)=>(b.population||0)-(a.population||0))[0];
       if (!hit) throw new Error(`ما لقينا مدينة باسم: ${q}`);
       latitude = hit.latitude; longitude = hit.longitude;
       place = [hit.name, hit.country].filter(Boolean).join('، ');

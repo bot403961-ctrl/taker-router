@@ -372,8 +372,8 @@ test('admin providers: activation classification + health test stored', async (t
   const list = await req('GET', '/api/admin/providers', { headers: { 'x-admin-token': 'admin-secret-token' } });
   assert.equal(list.status, 200);
   // 45 registry providers + 32 extra agent tools (category agent-tool-extra)
-  assert.equal(list.json.providers.length, 77);
-  assert.equal(list.json.summary.total, 77);
+  assert.equal(list.json.providers.length, 78);
+  assert.equal(list.json.summary.total, 78);
   assert.equal(list.json.providers.filter((p) => p.category === 'agent-tool-extra').length, 32);
   const byId = Object.fromEntries(list.json.providers.map((p) => [p.id, p]));
   assert.equal(byId.groq.activation, 'live'); // key configured in test env

@@ -31,7 +31,7 @@ function chatRes(content, extra = {}) {
 test('registry completeness: 41 extracted + 4 extras, classified', () => {
   const extracted = REGISTRY.providers.filter((p) => !p.extra);
   assert.equal(extracted.length, 41);
-  assert.equal(REGISTRY.providers.length, 45);
+  assert.equal(REGISTRY.providers.length, 46);
   for (const p of REGISTRY.providers) {
     assert.ok(p.id && p.name && p.category && p.status && p.signup, p.id);
     assert.ok(['model', 'gateway', 'agent-tool', 'observability', 'compute'].includes(p.category), p.id);

@@ -48,7 +48,7 @@ const PROVIDERS = /*__PROVIDERS__*/ [];
 // signup,free,description_ar. Empty in unbuilt source (tools still run).
 export const EXTRA_TOOLS = /*__EXTRA_TOOLS__*/ [];
 export const VERSION = '2.1.0';
-const FIRST_SEEN_MS = Date.now(); // per-isolate; /status uptime is approximate
+let FIRST_SEEN_MS = 0; // Workers freeze global Date.now(); set lazily on first request
 
 const MODELS = {
   general: '@cf/openai/gpt-oss-120b',
@@ -1501,14 +1501,15 @@ async function toolFetchJson(url, opts = {}, what = 'الطلب') {
 }
 const randId = () => [...randBytes(8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+const SD_CITIES={'الخرطوم':'Khartoum','أم درمان':'Omdurman','ام درمان':'Omdurman','بحري':'Khartoum Bahri','بورتسودان':'Port Sudan','مدني':'Wad Madani','ود مدني':'Wad Madani','الأبيض':'El Obeid','كسلا':'Kassala','عطبرة':'Atbara','نيالا':'Nyala','الفاشر':'El Fasher','القضارف':'Gedaref','كوستي':'Kosti','دنقلا':'Dongola','شندي':'Shendi','حلفا':'Wadi Halfa','الدمازين':'Ed Damazin','سنار':'Sennar','الجنينة':'Geneina','زالنجي':'Zalingei'};
 async function toolWeather(args) {
   let { latitude, longitude } = args; const city = args.city || 'Khartoum';
   let place = args.city || 'الخرطوم';
   if (latitude == null || longitude == null) {
     const geo = await toolFetchJson(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar&format=json`,
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(SD_CITIES[city] || city)}&count=10&language=ar&format=json`,
       {}, 'بحث المدينة');
-    const hit = geo.results && geo.results[0];
+    const hit = (geo.results || []).find((r) => r.country_code === 'SD') || (geo.results || []).sort((a,b)=>(b.population||0)-(a.population||0))[0];
     if (!hit) throw new Error(`ما لقينا مدينة باسم: ${city}`);
     latitude = hit.latitude; longitude = hit.longitude;
     place = [hit.name, hit.country].filter(Boolean).join('، ');
@@ -3121,7 +3122,7 @@ async function handleStatus(env) {
   const extraTools = count(EXTRA_TOOLS.map((t) => ({ ...t, envKey: t.envKey })));
   return json({
     ok: true, service: 'taker-router', version: VERSION,
-    uptime_seconds: Math.floor((Date.now() - FIRST_SEEN_MS) / 1000),
+    uptime_seconds: Math.floor((Date.now() - (FIRST_SEEN_MS || (FIRST_SEEN_MS = Date.now()))) / 1000),
     uptime_note_ar: 'تقريبي: من أول طلب وصل لنسخة الـWorker دي (كل isolate ليه عدّاده)',
     first_seen_at: new Date(FIRST_SEEN_MS).toISOString(),
     providers, providers_live: providers.live,
