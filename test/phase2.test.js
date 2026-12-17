@@ -418,7 +418,7 @@ test('whatsapp loop: no prefix needed, own reply ignored, duplicate id ignored',
   assert.equal(wa.promptFrom('سلام، وريني مهامي'), 'سلام، وريني مهامي');
   assert.equal(wa.promptFrom('بوت: وريني مهامي'), 'وريني مهامي'); // old prefix still stripped
   assert.equal(wa.promptFrom('bot: hello'), 'hello');
-  assert.equal(wa.promptFrom('🤖 وكيل TAKER:\nأهلًا بيك'), null);
+  assert.equal(wa.promptFrom('🤖 TAKER AGT:\nأهلًا بيك'), null);
   assert.equal(wa.promptFrom('وكيل TAKER: أهلًا'), null);
   assert.equal(wa.promptFrom('   '), null);
   assert.equal(wa.promptFrom(''), null);
@@ -432,7 +432,7 @@ test('whatsapp loop: no prefix needed, own reply ignored, duplicate id ignored',
   };
   const msgs = [
     { id: 'm1', text: 'كل يوم 8 صباحًا لخص لي الأخبار' }, // normal, no prefix
-    { id: 'm2', text: '🤖 وكيل TAKER:\nتمام ✅ عملت ليك مهمة' }, // own reply captured back
+    { id: 'm2', text: '🤖 TAKER AGT:\nتمام ✅ عملت ليك مهمة' }, // own reply captured back
     { id: 'm1', text: 'كل يوم 8 صباحًا لخص لي الأخبار' }, // duplicate id
     { id: 'm3', text: 'وكيل TAKER: رد قديم' },
     { id: 'm4', text: 'بوت: وريني مهامي' },
@@ -441,7 +441,7 @@ test('whatsapp loop: no prefix needed, own reply ignored, duplicate id ignored',
   assert.deepEqual(out.answered, ['m1', 'm4']);
   assert.deepEqual(asked, ['كل يوم 8 صباحًا لخص لي الأخبار', 'وريني مهامي']);
   assert.equal(sent.length, 2);
-  assert.ok(sent.every((s) => s.startsWith('🤖 وكيل TAKER:')));
+  assert.ok(sent.every((s) => s.startsWith('🤖 TAKER AGT:')));
   // second tick over the same capture: everything already processed
   const again = await wa.processMessages(msgs, state, deps);
   assert.deepEqual(again.answered, []);
