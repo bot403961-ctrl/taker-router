@@ -78,7 +78,7 @@ function usageNotice(quota) {
   return '';
 }
 function guestFooter(remaining) {
-  return `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite`;
+  return `\n\n—\n🤖 TAKER AGT · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite`;
 }
 const QUOTA_MSG = `خلصت رسايلك التجريبية لليوم 🙏\nسجل برقم تلفونك في وكيل TAKER عشان تكمل بحدود أكبر وتربط أدواتك ومهامك:\n${SITE}`;
 
@@ -161,8 +161,8 @@ async function handleMessage(sock, m, state, deps = {}) {
 
 async function setProfile(sock) {
   const results = {};
-  try { await sock.updateProfileName('وكيل TAKER'); results.name = true; } catch (e) { results.name = e.message; }
-  try { await sock.updateProfileStatus(`وكيلك الذكي — اربطه بأي حاجة · ${SITE}`); results.status = true; } catch (e) { results.status = e.message; }
+  try { await sock.updateProfileName('TAKER AGT'); results.name = true; } catch (e) { results.name = e.message; }
+  try { await sock.updateProfileStatus(`TAKER AGT · وكيلك الذكي — اربطه بأي حاجة · ${SITE}`); results.status = true; } catch (e) { results.status = e.message; }
   try {
     const logo = path.join(ROOT, 'assets', 'logo.png');
     if (fs.existsSync(logo) && sock.user?.id) {
@@ -238,10 +238,10 @@ async function start() {
         let delay = 30000;
         const retryName = async () => {
           try {
-            await sock.updateProfileName('وكيل TAKER');
+            await sock.updateProfileName('TAKER AGT');
             profile.name = true;
-            writeStatus({ state: 'connected', numberMasked: mask(sock.user?.phoneNumber || process.env.WA_AGENT_NUMBER || sock.user?.id), accountName: 'وكيل TAKER', profile });
-            console.log(new Date().toISOString(), 'PROFILE name applied وكيل TAKER');
+            writeStatus({ state: 'connected', numberMasked: mask(sock.user?.phoneNumber || process.env.WA_AGENT_NUMBER || sock.user?.id), accountName: 'TAKER AGT', profile });
+            console.log(new Date().toISOString(), 'PROFILE name applied TAKER AGT');
           } catch (e) {
             profile.name = e.message;
             writeStatus({ state: 'connected', numberMasked: mask(sock.user?.phoneNumber || process.env.WA_AGENT_NUMBER || sock.user?.id), accountName: sock.user?.name || null, profile });
