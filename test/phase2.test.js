@@ -108,8 +108,8 @@ test('register: validation, honeypot, duplicate, terms, disposable', async (t) =
   assert.equal(ok.json.user.username, 'ahmed_sd');
   assert.equal(ok.json.user.email, 'ahmed@example.com');
   assert.equal(ok.json.user.plan, 'free');
-  assert.equal(ok.json.limit, 10);
-  assert.equal(ok.json.remaining, 10);
+  assert.equal(ok.json.limit, 1000);
+  assert.equal(ok.json.remaining, 1000);
   assert.match(ok.setCookie, /HttpOnly/);
   assert.match(ok.setCookie, /SameSite=Lax/);
   assert.ok(!ok.setCookie.includes('Secure')); // plain http in test
@@ -166,7 +166,7 @@ test('chat: agent reply + usage, task command, history', async (t) => {
   assert.equal(chat.status, 200);
   assert.equal(chat.json.reply, 'رد النموذج');
   assert.equal(chat.json.usage.usage_today, 1);
-  assert.equal(chat.json.usage.remaining, 9);
+  assert.equal(chat.json.usage.remaining, 999);
 
   const history = await req('GET', '/api/chat/history', { cookie: a.cookie });
   assert.equal(history.json.messages.length, 2); // user + assistant, no duplicates
@@ -217,21 +217,21 @@ test('isolation: user B cannot see/delete user A tasks or files', async (t) => {
   assert.equal(aRead.json.content, 'A only');
 });
 
-test('plan limit enforcement via /api/chat', async (t) => {
+test('weekly cap never hard-stops chat (Pally-style)', async (t) => {
   const { req, register, app } = await boot(t);
   const a = await register('limited_user');
-  app.store.chargeUser(a.json.user.id, 10);
+  app.store.chargeUser(a.json.user.id, 1000); // at weekly free cap
   const chat = await req('POST', '/api/chat', { cookie: a.cookie, body: { prompt: 'سلام' } });
-  assert.equal(chat.status, 429);
-  assert.equal(chat.json.code, 'plan_limit');
+  assert.equal(chat.status, 200); // chat keeps working at cap
   const me = await req('GET', '/api/me', { cookie: a.cookie });
   assert.equal(me.json.remaining, 0);
+  assert.equal(me.json.usage.at_cap, true);
 });
 
 test('BYOK: save masked, test endpoint, bypasses plan limit, delete', async (t) => {
   const { req, register, app, calls } = await boot(t);
   const a = await register('byok_user');
-  app.store.chargeUser(a.json.user.id, 10); // at free limit
+  app.store.chargeUser(a.json.user.id, 1000); // at weekly free cap
 
   const badUrl = await req('PUT', '/api/byok', {
     cookie: a.cookie, body: { base_url: 'http://api.example.com/v1', api_key: 'sk-x', model: 'm1' },
@@ -269,7 +269,7 @@ test('BYOK: save masked, test endpoint, bypasses plan limit, delete', async (t) 
   const chat = await req('POST', '/api/chat', { cookie: a.cookie, body: { prompt: 'سلام' } });
   assert.equal(chat.status, 200);
   assert.equal(chat.json.reply, 'رد النموذج');
-  assert.equal(chat.json.usage.usage_today, 10);
+  assert.equal(chat.json.usage.usage_today, 1000);
   const byokCall = calls.filter((c) => c.url.includes('api.example.com')).pop();
   assert.equal(byokCall.opts.headers.authorization, 'Bearer sk-secret-9876');
 
@@ -306,7 +306,7 @@ test('admin gating, suspend, plan change', async (t) => {
     cookie: admin.cookie, body: { plan: 'starter' },
   });
   assert.equal(plan.json.user.plan, 'starter');
-  assert.equal((await req('GET', '/api/me', { cookie: victim.cookie })).json.limit, 50);
+  assert.equal((await req('GET', '/api/me', { cookie: victim.cookie })).json.limit, 3000);
   assert.equal((await req('POST', `/api/admin/users/${victim.json.user.id}/plan`, {
     cookie: admin.cookie, body: { plan: 'gold' },
   })).status, 400);
