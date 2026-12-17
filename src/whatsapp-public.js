@@ -61,7 +61,7 @@ function charge(state, digits, day = khartoumDay()) {
   return state.usage[digits].count;
 }
 function guestFooter(remaining) {
-  return `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. سجل برقمك عشان حدود أكبر وربط أدواتك: ${SITE}`;
+  return `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite`;
 }
 const QUOTA_MSG = `خلصت رسايلك التجريبية لليوم 🙏\nسجل برقم تلفونك في وكيل TAKER عشان تكمل بحدود أكبر وتربط أدواتك ومهامك:\n${SITE}`;
 
