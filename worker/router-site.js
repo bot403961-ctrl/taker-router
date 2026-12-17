@@ -224,6 +224,9 @@ CREATE TABLE IF NOT EXISTS api_keys (
   id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT, key_hash TEXT UNIQUE NOT NULL,
   masked TEXT, created_at TEXT NOT NULL, last_used_at TEXT
 );
+CREATE TABLE IF NOT EXISTS internal_config (
+  key TEXT PRIMARY KEY, value_enc TEXT NOT NULL, created_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_memory_user ON memory_notes(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_calendar_user ON calendar_events(user_id, time);
@@ -1032,15 +1035,56 @@ async function handleTelegramConfirm(env, request) {
   return json({ ok: true, verified: true });
 }
 
+// Google login: redirect URI registered on the TAKER HOST OAuth client.
+// The client secret never enters this Worker: the auth code is forwarded
+// server-to-server to the TAKER HOST backend exchange endpoint
+// (GOOGLE_EXCHANGE_URL), authenticated by a shared internal secret that
+// is generated on that server and stored here AES-GCM encrypted via the
+// one-time setup endpoint below. Direct exchange still works if
+// GOOGLE_CLIENT_SECRET is ever set explicitly.
+async function googleInternalSecret(env) {
+  try {
+    const row = await env.DB.prepare("SELECT value_enc FROM internal_config WHERE key='agent_internal_secret'").first();
+    if (!row) return '';
+    const obj = await byokDecrypt(env, row.value_enc);
+    return String(obj.secret || '');
+  } catch { return ''; }
+}
+async function googleLoginMode(env) {
+  const p = OAUTH_PROVIDERS.google;
+  if (!env[p.clientIdEnv]) return '';
+  if (env[p.clientSecretEnv]) return 'direct';
+  if (env.GOOGLE_EXCHANGE_URL && (await googleInternalSecret(env))) return 'proxy';
+  return '';
+}
+async function handleGoogleLoginStatus(env) {
+  const mode = await googleLoginMode(env);
+  return json({ configured: Boolean(mode), mode: mode || null });
+}
+async function handleGoogleInternalSetup(env, request) {
+  if (!(await rateLimit(env, `gsetup:${clientIp(request)}`, 10, 3600))) return err('محاولات كثيرة', 429);
+  const token = request.headers.get('x-setup-token') || '';
+  const expires = Number(env.GOOGLE_SETUP_EXPIRES || 0);
+  if (!env.GOOGLE_SETUP_TOKEN || !expires || Date.now() / 1000 > expires ||
+      !timingSafeEqual(token, env.GOOGLE_SETUP_TOKEN)) return err('غير مصرح', 401);
+  const existing = await env.DB.prepare("SELECT key FROM internal_config WHERE key='agent_internal_secret'").first();
+  if (existing) return err('الإعداد اكتمل قبل كده', 409);
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const secret = String(body.secret || '');
+  if (secret.length < 32 || secret.length > 256) return err('سر غير صالح', 400);
+  await env.DB.prepare('INSERT INTO internal_config (key,value_enc,created_at) VALUES (?,?,?)')
+    .bind('agent_internal_secret', await byokEncrypt(env, { secret }), nowIso()).run();
+  return json({ ok: true, configured: true });
+}
 async function handleGoogleLoginStart(env, request, url, origin) {
   const p = OAUTH_PROVIDERS.google;
-  const missing = [p.clientIdEnv, p.clientSecretEnv].filter((k) => !env[k]);
-  if (missing.length) {
-    const payload = { error: 'المتابعة باستخدام Google غير مفعّلة بعد: لازم إضافة رابط الرجوع في Google Cloud Console ووضع بيانات OAuth في أسرار الـWorker.',
-      code: 'GOOGLE_LOGIN_NOT_CONFIGURED', missing, redirect_uri: `${origin}/auth/google/login-callback` };
+  if (!(await googleLoginMode(env))) {
+    const payload = { error: 'المتابعة باستخدام Google بتتفعّل هسي، جرّب بعد شوية أو سجل برقم تلفونك.',
+      code: 'GOOGLE_LOGIN_NOT_CONFIGURED', redirect_uri: `${origin}/auth/google/login-callback` };
     if ((request.headers.get('accept') || '').includes('text/html')) {
       return htmlResponse(connectPageHtml('المتابعة باستخدام Google',
-        `<h1>المتابعة باستخدام Google غير مفعّلة بعد</h1><p class="warn">${escHtml(payload.error)}</p><p>رابط الرجوع المطلوب إضافته: <code>${escHtml(payload.redirect_uri)}</code></p><p><a class="btn" href="/#/register">سجل برقم تلفونك</a></p>`), 501);
+        `<h1>المتابعة باستخدام Google بتتفعّل هسي</h1><p class="warn">${escHtml(payload.error)}</p><p><a class="btn" href="/#/register">سجل برقم تلفونك</a></p>`), 501);
     }
     return json(payload, 501);
   }
@@ -1052,18 +1096,30 @@ async function handleGoogleLoginStart(env, request, url, origin) {
 async function handleGoogleLoginCallback(env, url, origin) {
   const p = OAUTH_PROVIDERS.google;
   const page = (t, inner, st = 200) => htmlResponse(connectPageHtml(t, inner), st);
-  if (!env[p.clientIdEnv] || !env[p.clientSecretEnv]) return page('المتابعة باستخدام Google', '<h1 class="err">غير مفعّلة بعد</h1>', 501);
+  const mode = await googleLoginMode(env);
+  if (!mode) return page('المتابعة باستخدام Google', '<h1 class="err">بتتفعّل هسي، جرّب بعد شوية</h1>', 501);
+  if (url.searchParams.get('error')) return page('فشل الدخول', '<h1 class="err">اتلغى الدخول بجوجل</h1><p><a class="btn" href="/#/register">ارجع للتسجيل</a></p>', 400);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state') ? await verifyToken(env, url.searchParams.get('state')) : null;
-  if (!code || !state || state.purpose !== 'login') return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل</h1><p>الحالة غير صالحة أو منتهية.</p>', 400);
-  const tokRes = await fetch(p.tokenUrl, { method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-    body: new URLSearchParams({ client_id: env[p.clientIdEnv], client_secret: env[p.clientSecretEnv], code,
-      redirect_uri: `${origin}/auth/google/login-callback`, grant_type: 'authorization_code' }) });
-  const tok = await tokRes.json().catch(() => ({}));
-  if (!tokRes.ok || !tok.access_token) return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل</h1>', 502);
-  const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${tok.access_token}` } });
-  const info = await infoRes.json().catch(() => ({}));
+  if (!code || !state || state.purpose !== 'login') return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل</h1><p>الحالة غير صالحة أو منتهية، حاول تاني.</p>', 400);
+  let info = null;
+  if (mode === 'direct') {
+    const tokRes = await fetch(p.tokenUrl, { method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: new URLSearchParams({ client_id: env[p.clientIdEnv], client_secret: env[p.clientSecretEnv], code,
+        redirect_uri: `${origin}/auth/google/login-callback`, grant_type: 'authorization_code' }) });
+    const tok = await tokRes.json().catch(() => ({}));
+    if (!tokRes.ok || !tok.access_token) return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل، حاول تاني</h1>', 502);
+    const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${tok.access_token}` } });
+    info = await infoRes.json().catch(() => ({}));
+  } else {
+    const exRes = await fetch(env.GOOGLE_EXCHANGE_URL, { method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json',
+        'x-agent-internal': await googleInternalSecret(env) },
+      body: JSON.stringify({ code, redirect_uri: `${origin}/auth/google/login-callback` }) });
+    info = await exRes.json().catch(() => ({}));
+    if (!exRes.ok || !info.email) return page('فشل الدخول', '<h1 class="err">فشل الدخول بجوجل، حاول تاني بعد شوية</h1>', 502);
+  }
   const email = String(info.email || '').toLowerCase();
   if (!email || info.email_verified === false) return page('فشل الدخول', '<h1 class="err">بريد جوجل غير مؤكد</h1>', 400);
   let user = await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
@@ -3382,6 +3438,8 @@ export default {
         return handleMcp(env, request);
       }
       if (path === '/auth/google/login' && request.method === 'GET') { await ensureSchema(env); return handleGoogleLoginStart(env, request, url, origin); }
+      if (path === '/auth/google/login/status' && request.method === 'GET') { await ensureSchema(env); return handleGoogleLoginStatus(env); }
+      if (path === '/auth/google/internal-setup' && request.method === 'POST') { await ensureSchema(env); return handleGoogleInternalSetup(env, request); }
       if (path === '/auth/google/login-callback' && request.method === 'GET') { await ensureSchema(env); return handleGoogleLoginCallback(env, url, origin); }
       if (path === '/v1/models' && request.method === 'GET') return json({ object: 'list', data: [{ id: 'taker-agent', object: 'model', owned_by: 'taker' }] });
       if (path === '/v1/chat/completions' && request.method === 'POST') { await ensureSchema(env); return handleV1Chat(env, request); }

@@ -170,8 +170,12 @@ npx wrangler d1 execute taker-router-db --remote \
   الدخول برقم التلفون + كلمة مرور؛ حسابات الإيميل القديمة شغالة.
   رقم واتساب الأساسي ما بيستخدم أبدًا لإرسال أكواد للعامة.
 - المتابعة باستخدام Google: `GET /auth/google/login` +
-  `/auth/google/login-callback` جاهزة بدون رمز تحقق، لكنها غير مفعّلة
-  لحد ما تتضاف `https://agent.takerhost.eu.cc/auth/google/login-callback`
-  في Authorized redirect URIs لتطبيق OAuth (مشروع taker-host-517809)
-  وتتحط `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` في أسرار الـWorker.
-  لحد وقتها الزر بيوري صفحة عربية صريحة إنها غير مفعّلة.
+  `/auth/google/login-callback` بدون رمز تحقق. رابط الرجوع
+  `https://agent.takerhost.eu.cc/auth/google/login-callback` اتضاف
+  واتحقق في مشروع taker-host-517809 (2026-12-17). سر العميل ما بيدخل
+  الـWorker أبدًا: الكود بيتبعت server-to-server لنقطة
+  `POST /api/auth/oauth/google/agent-exchange` في باك إند TAKER HOST
+  (بيبدّلو بسرّه الموجود ويرجع البروفايل بس)، مصادقة بسر داخلي مشترك
+  بيتولّد على السيرفر وبيتحفظ مشفّر AES-GCM في D1 عبر نقطة إعداد لمرة
+  واحدة `POST /auth/google/internal-setup` (توكن إعداد مؤقت + انتهاء).
+  حالة التفعيل: `GET /auth/google/login/status`.
