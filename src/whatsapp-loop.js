@@ -30,7 +30,7 @@ function writeHeartbeat() {
   } catch { /* heartbeat must never break the loop */ }
 }
 const DRYRUN = process.env.WA_LOOP_DRYRUN === '1';
-const REPLY_PREFIX = '🤖 وكيل TAKER:\n';
+const REPLY_PREFIX = '🤖 TAKER AGT:\n';
 const TRIGGERS = [/^\s*بوت\s*[:：]\s*/, /^\s*bot\s*:\s*/i, /^\s*\/bot\s+/i];
 
 function loadEnv() {
@@ -65,7 +65,7 @@ function promptFrom(text) {
   if (!t) return null;
   // The bot's own replies (captured back into self-messages.json) start
   // with the reply prefix — never answer them, or the loop self-triggers.
-  if (t.startsWith('🤖') || /^(وكيل TAKER|TAKER Router)\s*:/i.test(t)) return null;
+  if (t.startsWith('🤖') || /^(وكيل TAKER|TAKER AGT|TAKER Router)\s*:/i.test(t)) return null;
   for (const re of TRIGGERS) if (re.test(t)) return t.replace(re, '').trim() || null;
   return t;
 }
