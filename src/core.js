@@ -18,6 +18,13 @@ function redact(text) {
 function khartoumDay(now = Date.now()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Khartoum', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 }
+// Pally-style weekly allowance key (Monday of Khartoum week).
+function khartoumWeekKey(now = Date.now()) {
+  const d = new Date(now + 2 * 60 * 60 * 1000);
+  const dow = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dow);
+  return 'week:' + d.toISOString().slice(0, 10);
+}
 function isPrivateIp(ip) {
   if (!net.isIP(ip)) return false;
   if (net.isIPv4(ip)) {
@@ -84,7 +91,7 @@ class Store {
   }
   // Phase 2 multi-tenant model (built now, public registration later):
   // isolated workspace/memory/tasks per user, BYOK encrypted at rest,
-  // per-plan daily limits mirroring TAKER HOST (free 10/starter 50/plus 100/pro 200, code=3).
+  // Pally-style weekly allowance (free 1000/week almost unlimited, paid higher; chat never hard-stops, code=3).
   ensureUser(id, username, role = 'user', plan = 'free') {
     this.db.prepare('INSERT OR IGNORE INTO users(id,username,role,plan,created_at) VALUES(?,?,?,?,?)')
       .run(id, username || id, role, plan, Date.now());
@@ -124,7 +131,7 @@ class Store {
     return this.db.prepare('SELECT * FROM users WHERE lower(username)=? OR lower(email)=?').get(ident, ident) || null;
   }
   getUserAuth(id) { return this.db.prepare('SELECT * FROM users WHERE id=?').get(id) || null; }
-  listUsers(day = khartoumDay()) {
+  listUsers(day = khartoumWeekKey()) {
     return this.db.prepare(`SELECT u.id,u.username,u.email,u.display_name,u.role,u.plan,u.suspended,u.created_at,
         (u.byok IS NOT NULL) AS has_byok, COALESCE(w.cost,0) AS usage_today
       FROM users u LEFT JOIN user_usage w ON w.user_id=u.id AND w.day=?
@@ -184,13 +191,13 @@ class Store {
   getByokRaw(userId) { const r = this.db.prepare('SELECT byok FROM users WHERE id=?').get(userId); return r ? r.byok : null; }
   planLimit(plan, role) {
     if (role === 'owner' || role === 'admin') return Infinity;
-    return { free: 10, starter: 50, 'starter-plus': 100, pro: 200 }[plan] ?? 10;
+    return { free: 1000, starter: 3000, 'starter-plus': 6000, pro: 12000 }[plan] ?? 1000;
   }
-  userUsageToday(userId, day = khartoumDay()) {
+  userUsageToday(userId, day = khartoumWeekKey()) {
     const r = this.db.prepare('SELECT cost FROM user_usage WHERE user_id=? AND day=?').get(userId, day);
     return r ? r.cost : 0;
   }
-  chargeUser(userId, cost, day = khartoumDay()) {
+  chargeUser(userId, cost, day = khartoumWeekKey()) {
     this.db.prepare('INSERT INTO user_usage(user_id,day,cost) VALUES(?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost')
       .run(userId, day, cost);
     return this.userUsageToday(userId, day);
@@ -352,17 +359,13 @@ class Router {
         const { decryptByok } = require('./byok');
         byok = decryptByok(this.env, this.store.getByokRaw(userId));
       } catch { byok = null; }
-      if (!byok) {
-        const cost = kind === 'code' ? 3 : 1;
-        const limit = this.store.planLimit(user.plan, user.role);
-        if (this.store.userUsageToday(userId) + cost > limit) {
-          const err = new Error(`خلصت حدك اليومي (${limit} رسالة، إصلاح الكود = 3). بيتجدد بكرة بتوقيت الخرطوم، أو ضيف مفتاحك الخاص BYOK.`);
-          err.code = 'plan_limit';
-          throw err;
-        }
+      // At/over weekly cap: never hard-stop; fall back to the lighter
+      // general model (kind downgraded below via slowMode flag on body).
+      if (!byok && this.store.userUsageToday(userId) >= this.store.planLimit(user.plan, user.role)) {
+        body = { ...body, _slowMode: true };
       }
     }
-    const candidates = this.candidates(kind, body.model && body.model !== 'auto' ? body.model : null);
+    const candidates = this.candidates(body._slowMode && kind === 'code' ? 'general' : kind, body.model && body.model !== 'auto' ? body.model : null);
     if (byok && byok.baseUrl && byok.apiKey && byok.model) {
       candidates.unshift({
         provider: { id: 'byok', name: 'BYOK', envKey: null, baseUrl: byok.baseUrl.replace(/\/$/, ''), dailyLimit: 100000 },
@@ -418,4 +421,4 @@ class Router {
   }
 }
 
-module.exports = { REGISTRY, Store, Router, redact, khartoumDay, isPrivateIp, assertPublicUrl, providerReady, providerBase, missingFor, classifyTask };
+module.exports = { REGISTRY, Store, Router, redact, khartoumDay, khartoumWeekKey, isPrivateIp, assertPublicUrl, providerReady, providerBase, missingFor, classifyTask };
