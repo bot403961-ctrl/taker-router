@@ -227,6 +227,15 @@ CREATE TABLE IF NOT EXISTS api_keys (
 CREATE TABLE IF NOT EXISTS internal_config (
   key TEXT PRIMARY KEY, value_enc TEXT NOT NULL, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS invites (
+  id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, created_by INTEGER,
+  max_uses INTEGER NOT NULL DEFAULT 1, used_count INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS invite_uses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, invite_id TEXT NOT NULL,
+  user_id INTEGER, phone TEXT, used_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_memory_user ON memory_notes(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_calendar_user ON calendar_events(user_id, time);
@@ -251,6 +260,7 @@ function ensureSchema(env) {
       }
       try { await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL').run(); } catch {}
       try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_users_telegram ON users(telegram_id) WHERE telegram_id IS NOT NULL').run(); } catch {}
+      try { await env.DB.prepare('ALTER TABLE phone_verifications ADD COLUMN invite_code TEXT').run(); } catch {}
       try { await env.DB.prepare(`UPDATE users SET telegram_id=(SELECT telegram_id FROM phone_verifications WHERE phone_verifications.user_id=users.id AND telegram_id IS NOT NULL AND telegram_id<>'') WHERE telegram_id IS NULL`).run(); } catch {}
     })().catch((e) => { schemaReady = null; throw e; });
   }
@@ -578,7 +588,25 @@ async function webSearch(env, query) {
       }
     } catch { /* fall through */ }
   }
-  return webSearchDDG(query);
+  const ddg = await webSearchDDG(query).catch(() => []);
+  if (ddg.length >= 2) return ddg;
+  const bing = await webSearchBing(query).catch(() => []);
+  return bing.length ? bing : ddg;
+}
+async function webSearchBing(query) {
+  const { text } = await safeFetch(`https://www.bing.com/search?q=${encodeURIComponent(query)}&count=8`,
+    { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36', 'accept-language': 'ar,en' } }, { httpsOnly: true });
+  const results = [];
+  const re = /<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a><\/h2>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/g;
+  let m;
+  while ((m = re.exec(text)) && results.length < 5) {
+    let href = m[1].replace(/&amp;/g, '&');
+    const u = href.match(/[?&]u=a1([^&]+)/);
+    if (u) { try { href = atob(u[1].replace(/-/g, '+').replace(/_/g, '/')); } catch {} }
+    const title = stripHtml(m[2]);
+    if (title && /^https?:\/\//.test(href)) results.push({ title, url: href, snippet: stripHtml(m[3]).slice(0, 300) });
+  }
+  return results;
 }
 // Fetch chain: Firecrawl (key) -> direct fetch with SSRF guard.
 async function fetchPageText(env, rawUrl) {
@@ -679,7 +707,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
 
   // Explicit file commands (no model call, no cost). Guests: register first.
   if (isGuest && /^(وريني ملفاتي|ملفاتي|قائمة ملفاتي|list files|(?:اقرأ|افتح|احفظ|اكتب|احذف) ملف\b)/.test(prompt.trim())) {
-    return { reply: 'الملفات للمسجلين بس. سجل برقم تلفونك أول: https://agent.takerhost.eu.cc', model: 'guest-guard', cost: 0 };
+    return { reply: 'الملفات للمسجلين بس. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite', model: 'guest-guard', cost: 0 };
   }
   let fm;
   if (/^(وريني ملفاتي|ملفاتي|قائمة ملفاتي|list files)\s*$/.test(prompt.trim())) {
@@ -744,7 +772,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
   // workspace. Guests get an honest register-first reply.
   const buildMatch = prompt.match(/(?:ابني|ابنِ|اعمل|اصنع|أنشئ|انشئ|جهز|اكتب)\s+(?:لي\s+)?(موقع|صفحة|نموذج أولي|بروتوتايب|تقرير|عرض تقديمي|برزنتيشن|website|report|presentation)\s*:?\s*([\s\S]*)/i);
   if (buildMatch && !imageBase64) {
-    if (isGuest) return { reply: 'بناء المواقع والتقارير للمسجلين بس. سجل برقم تلفونك أول: https://agent.takerhost.eu.cc', model: 'guest-guard', cost: 0 };
+    if (isGuest) return { reply: 'بناء المواقع والتقارير للمسجلين بس. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite', model: 'guest-guard', cost: 0 };
     const kindAr = buildMatch[1];
     const topic = (buildMatch[2] || '').trim() || prompt;
     const isSite = /(موقع|صفحة|نموذج|بروتوتايب|website)/i.test(kindAr);
@@ -759,7 +787,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
         { role: 'system', content: sys },
         { role: 'user', content: `${kindAr}: ${topic}` },
       ], null);
-      let content = String(out.content || '').replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
+      let content = String(out.content || out.reply || '').replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
       if (!content) throw new Error('empty build');
       const stamp = khartoumDay().replace(/-/g, '');
       const fname = (isSite ? `site-${stamp}.html` : isPres ? `presentation-${stamp}.html` : `report-${stamp}.md`);
@@ -781,11 +809,14 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
       ? results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join('\n\n')
       : '(ما لقيت نتائج بحث حية)';
     try {
-      const out = await callModelRouted(env, 'general', [
-        { role: 'system', content: 'قارن بجدول عربي واضح: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
+      const out = await callModelRouted(env, 'code', [
+        { role: 'system', content: 'اكتب الجواب النهائي فقط بالعربية، بدون شرح خطواتك وبدون أي كلام إنجليزي عن البحث. قارن بجدول عربي واضح: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
         { role: 'user', content: `طلب المقارنة: ${prompt}\n\nنتائج بحث حية:\n${srcText}` },
       ], null);
-      return { reply: String(out.content || ''), model: out.model || 'compare', cost: user.byok_enc ? 0 : 1 };
+      const cmp = String(out.content || out.reply || '').trim();
+      const arRatio = (cmp.match(/[\u0600-\u06FF]/g) || []).length / Math.max(1, cmp.length);
+      if (!cmp || arRatio < 0.25) throw new Error('reasoning leak');
+      return { reply: cmp, model: out.model || 'compare', cost: user.byok_enc ? 0 : 1 };
     } catch {
       return { reply: results.length ? `دي نتائج البحث الحية:\n\n${srcText}` : 'تعذرت المقارنة الآن، حاول مرة أخرى.', model: 'compare', cost: 0 };
     }
@@ -1013,6 +1044,30 @@ export function normalizePhone(raw) {
   return /^\+[1-9]\d{7,14}$/.test(d) ? d : null;
 }
 const TELEGRAM_BOT = 'TAKERHOSTSupportbot';
+const INVITE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function newInviteCode() {
+  const bytes = randBytes(8);
+  let c = '';
+  for (const b of bytes) c += INVITE_ALPHABET[b % INVITE_ALPHABET.length];
+  return 'TAKER-' + c.slice(0, 4) + '-' + c.slice(4);
+}
+const normalizeInvite = (raw) => String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+async function findValidInvite(env, rawCode) {
+  const code = normalizeInvite(rawCode);
+  if (!code) return { error: 'التسجيل بالدعوة فقط — اكتب كود الدعوة، أو اطلب دعوة من بوت تيليغرام' };
+  const inv = await env.DB.prepare('SELECT * FROM invites WHERE code=?').bind(code).first();
+  if (!inv || inv.revoked) return { error: 'كود الدعوة غير صالح أو ملغي' };
+  if (inv.expires_at && inv.expires_at <= nowIso()) return { error: 'كود الدعوة منتهي الصلاحية' };
+  if (inv.used_count >= inv.max_uses) return { error: 'كود الدعوة استُخدم بالكامل' };
+  return { invite: inv };
+}
+const inviteView = (inv, uses) => ({
+  id: inv.id, code: inv.code, max_uses: inv.max_uses, used_count: inv.used_count,
+  remaining: Math.max(0, inv.max_uses - inv.used_count), expires_at: inv.expires_at,
+  revoked: !!inv.revoked, created_by: inv.created_by, created_at: inv.created_at,
+  link: 'https://agent.takerhost.eu.cc/#/register?invite=' + encodeURIComponent(inv.code),
+  uses: uses || [],
+});
 async function handlePhoneRegister(env, request) {
   if (!(await rateLimit(env, `phonereg:${clientIp(request)}`, 5, 3600))) return err('محاولات كتيرة، حاول بعد ساعة', 429);
   const { body, error } = await readBody(request);
@@ -1022,6 +1077,8 @@ async function handlePhoneRegister(env, request) {
   const name = String(body.name || '').trim().slice(0, 60);
   const password = String(body.password || '');
   if (!body.terms) return err('لازم توافق على شروط الاستخدام');
+  const invCheck = await findValidInvite(env, body.invite_code);
+  if (invCheck.error) return err(invCheck.error, 403);
   if (!phone) return err('اكتب رقم تلفون صحيح بصيغة دولية، مثال +2499xxxxxxxx');
   if (!name) return err('اكتب اسمك');
   if (password.length < 8) return err('كلمة المرور لازم 8 حروف على الأقل');
@@ -1034,9 +1091,9 @@ async function handlePhoneRegister(env, request) {
   const expires = new Date(Date.now() + 10 * 60000).toISOString();
   await env.DB.prepare('DELETE FROM phone_verifications WHERE phone=? AND consumed_at IS NULL').bind(phone).run();
   await env.DB.prepare(`INSERT INTO phone_verifications
-    (id,phone,display_name,password_hash,code_hash,token_hash,attempts,expires_at,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?)`)
-    .bind(id, phone, name, await hashPassword(password), await sha256Hex(code), await sha256Hex(token), 0, expires, nowIso()).run();
+    (id,phone,display_name,password_hash,code_hash,token_hash,attempts,expires_at,created_at,invite_code)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .bind(id, phone, name, await hashPassword(password), await sha256Hex(code), await sha256Hex(token), 0, expires, nowIso(), invCheck.invite.code).run();
   return json({ ok: true, pending: true, phone, code, expires_at: expires,
     telegram_url: `https://t.me/${TELEGRAM_BOT}?start=verify_${code}`,
     poll_token: token,
@@ -1093,6 +1150,16 @@ async function handleTelegramConfirm(env, request) {
   if (body.telegram_id) {
     try { await env.DB.prepare('UPDATE users SET telegram_id=? WHERE id=?').bind(String(body.telegram_id), ins.meta.last_row_id).run(); } catch {}
   }
+  if (row.invite_code) {
+    const inv = await env.DB.prepare('SELECT * FROM invites WHERE code=?').bind(row.invite_code).first();
+    if (inv) {
+      await env.DB.batch([
+        env.DB.prepare('UPDATE invites SET used_count=used_count+1 WHERE id=?').bind(inv.id),
+        env.DB.prepare('INSERT INTO invite_uses (invite_id,user_id,phone,used_at) VALUES (?,?,?,?)')
+          .bind(inv.id, ins.meta.last_row_id, phone, nowIso()),
+      ]);
+    }
+  }
   return json({ ok: true, verified: true });
 }
 
@@ -1145,7 +1212,7 @@ async function handleTelegramChat(env, request) {
       const out = await runAgent(env, guest, prompt, { origin: 'https://agent.takerhost.eu.cc' });
       const remaining = 5 - usedGuest - 1;
       return json({ ok: true, registered: false, model: out.model, reply:
-        out.reply + `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. سجل برقمك عشان حدود أكبر وربط أدواتك: https://agent.takerhost.eu.cc` });
+        out.reply + `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite` });
     } catch {
       return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
     }
@@ -1178,6 +1245,29 @@ async function handleTelegramChat(env, request) {
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
   return json({ ok: true, registered: true, model: out.model, reply: out.reply });
+}
+
+async function handleMyInvites(env, request, user) {
+  // Each registered user gets 3 single-use invites (30 days), created lazily.
+  let rows = await env.DB.prepare(
+    'SELECT * FROM invites WHERE created_by=? ORDER BY created_at ASC').bind(user.id).all();
+  if (rows.results.length < 3) {
+    const expires = new Date(Date.now() + 30 * 86400000).toISOString();
+    for (let i = rows.results.length; i < 3; i++) {
+      await env.DB.prepare(
+        'INSERT INTO invites (id,code,created_by,max_uses,used_count,expires_at,revoked,created_at) VALUES (?,?,?,1,0,?,0,?)')
+        .bind(randId(), newInviteCode(), user.id, expires, nowIso()).run();
+    }
+    rows = await env.DB.prepare(
+      'SELECT * FROM invites WHERE created_by=? ORDER BY created_at ASC').bind(user.id).all();
+  }
+  const out = [];
+  for (const inv of rows.results.slice(0, 3)) {
+    const uses = await env.DB.prepare(
+      'SELECT phone, used_at FROM invite_uses WHERE invite_id=?').bind(inv.id).all();
+    out.push(inviteView(inv, uses.results));
+  }
+  return json({ invites: out });
 }
 
 async function handleApiKeys(env, request, user, rest) {
@@ -1232,6 +1322,8 @@ async function handleRegister(env, request) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   if (!body.terms) return err('لازم توافق على شروط الاستخدام');
+  const invCheck2 = await findValidInvite(env, body.invite_code);
+  if (invCheck2.error) return err(invCheck2.error, 403);
   if (!/^[A-Za-z0-9_.-]{3,32}$/.test(username)) return err('اسم المستخدم: 3-32 حرف إنجليزي أو رقم أو _ . -');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err('الإيميل غير صالح');
   if (DISPOSABLE_DOMAINS.has(email.split('@')[1])) return err('الإيميلات المؤقتة غير مسموحة');
@@ -1738,6 +1830,39 @@ async function handleAdmin(env, request, parts) {
     }
     const fresh = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(target.id).first();
     return json({ ok: true, user: publicUser(fresh) });
+  }
+  if (parts[0] === 'invites' && parts.length === 1 && method === 'GET') {
+    const rows = await env.DB.prepare('SELECT * FROM invites ORDER BY created_at DESC LIMIT 300').all();
+    const out = [];
+    for (const inv of rows.results) {
+      const uses = await env.DB.prepare(
+        `SELECT iu.phone, iu.used_at, u.username, u.display_name FROM invite_uses iu
+         LEFT JOIN users u ON u.id=iu.user_id WHERE iu.invite_id=? ORDER BY iu.id DESC`).bind(inv.id).all();
+      out.push(inviteView(inv, uses.results));
+    }
+    return json({ invites: out });
+  }
+  if (parts[0] === 'invites' && parts.length === 1 && method === 'POST') {
+    const { body } = await readBody(request);
+    const count = Math.min(100, Math.max(1, Number(body?.count) || 1));
+    const maxUses = Math.min(1000, Math.max(1, Number(body?.max_uses) || 1));
+    const days = Math.min(365, Math.max(1, Number(body?.expires_days) || 30));
+    const expires = new Date(Date.now() + days * 86400000).toISOString();
+    const admin = await getUser(env, request);
+    const created = [];
+    for (let i = 0; i < count; i++) {
+      const code = newInviteCode();
+      const id = randId();
+      await env.DB.prepare(
+        'INSERT INTO invites (id,code,created_by,max_uses,used_count,expires_at,revoked,created_at) VALUES (?,?,?,?,0,?,0,?)')
+        .bind(id, code, admin?.id || null, maxUses, expires, nowIso()).run();
+      created.push(inviteView({ id, code, created_by: admin?.id || null, max_uses: maxUses, used_count: 0, expires_at: expires, revoked: 0, created_at: nowIso() }));
+    }
+    return json({ ok: true, invites: created }, 201);
+  }
+  if (parts[0] === 'invites' && parts[2] === 'revoke' && method === 'POST') {
+    await env.DB.prepare('UPDATE invites SET revoked=1 WHERE id=?').bind(parts[1]).run();
+    return json({ ok: true });
   }
   return err('غير موجود', 404);
 }
@@ -3529,6 +3654,7 @@ export default {
       if (head === 'tools' && rest.length === 0) return handleTools(env, request, user);
       if (head === 'connections') return handleConnections(env, request, user, rest, url.origin);
       if (head === 'api-keys') return handleApiKeys(env, request, user, rest);
+      if (head === 'invites' && method === 'GET') return handleMyInvites(env, request, user);
       if (head === 'tasks') return handleTasks(env, request, user, url, rest);
       if (head === 'files') return handleFiles(env, request, user, url, rest[0]);
       if (head === 'byok') return handleByok(env, request, user, rest[0]);
