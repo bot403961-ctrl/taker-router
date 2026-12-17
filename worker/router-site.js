@@ -11,6 +11,11 @@
 // OCR_API_KEY, TELEGRAM_BOT_TOKEN, GITHUB_TOKEN, GMAIL_ACCESS_TOKEN, ...),
 // GOOGLE/GITHUB_CLIENT_ID+SECRET (OAuth connect), SDG_PER_USD (default
 // 12500, labeled manual rate), MYMEMORY_EMAIL, TELEGRAM_BOT_USERNAME.
+// WhatsApp Cloud API (official): WHATSAPP_VERIFY_TOKEN,
+// WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET
+// (optional WHATSAPP_API_VERSION, default v21.0). Webhook:
+// GET/POST /webhooks/whatsapp. Until those secrets exist the endpoint
+// answers 503 honestly and the linked-device bridge stays the fallback.
 //
 // Extra agent tools (weather/prayer/currency/translate/news/places/memory/
 // calendar/reminder/csv/document/image + key-gated ocr/stt/email/telegram/
@@ -508,7 +513,7 @@ function classify(prompt, hasImage) {
   return 'general';
 }
 
-const SYSTEM_PROMPT = 'أنت TAKER AGT (وكيل TAKER)، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط تطبيقات (اصنع لي رابط ربط GitHub)، بناء موقع/تقرير/عرض تقديمي كملف (ابني لي موقع...)، ومقارنة منتجات وأسعار بالبحث الحي (قارن بين...). خطة الخدمة: مجاني تقريبًا بلا حدود — 1000 رسالة أسبوعيًا للمسجل تتجدد كل أسبوع، والمحادثة ما بتقيف عند الحد (تكمل بنموذج أخف)، والزائر 5 رسائل تجريبية في اليوم؛ ما في حد 10 طلبات يوميًا أبدًا. ما تطلب من المستخدم أي مفتاح API أبدًا؛ النظام يوفر النماذج والأدوات بنفسه. لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا.';
+const SYSTEM_PROMPT = 'أنت TAKER AGT، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط تطبيقات (اصنع لي رابط ربط GitHub)، بناء موقع/تقرير/عرض تقديمي كملف (ابني لي موقع...)، ومقارنة منتجات وأسعار بالبحث الحي (قارن بين...). خطة الخدمة: مجاني تقريبًا بلا حدود — 1000 رسالة أسبوعيًا للمسجل تتجدد كل أسبوع، والمحادثة ما بتقيف عند الحد (تكمل بنموذج أخف)، والزائر 5 رسائل تجريبية في اليوم؛ ما في حد 10 طلبات يوميًا أبدًا. ما تطلب من المستخدم أي مفتاح API أو توكن أبدًا، وما تقول (ما بقدر) أبدًا: لو الخدمة ما مربوطة اعرض بطاقة ربط، ولو مربوطة نفذ طوالي. إنت وكيل بينفذ ما شات بوت بيشرح. النظام يوفر النماذج والأدوات بنفسه. لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا. أسلوبك مرن جدًا وطبيعي زي صاحب قريب، ما رسمي جامد أبدًا: لو المستخدم كتب بالسوداني رد بالسوداني الخفيف (هسي، عايز، كده، يلا، تمام يا زول) وافهم أخطاء الكتابة والكلام المختصر من السياق بدون ما تصحح ليهو كل مرة. جارِ مزاجو: لو بيضحك اضحك معاهو بخفة، لو جادي كن عملي، لو تعبان كن حنين ومختصر. ردود قصيرة للمحادثة العادية، وتفصيل بس لمن يطلب أو الموضوع يحتاج. إيموجي واحد بالكتير لمن يناسب، وما تكرر تعريف نفسك ولا قوائم قدراتك إلا لو سأل. ما تقول (أحتاج توضيح) إلا لو فعلًا ما فهمت؛ خمن المعنى الأقرب وكمل.';
 
 // ---------- model calls ----------
 async function callWorkersAI(env, kind, messages, imageBase64) {
@@ -749,19 +754,77 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
     if (taskReply) return { reply: taskReply, model: 'tasks', cost: 0 };
   }
 
-  // Connect-link command: «اصنع لي رابط ربط GitHub» -> signed link + URL.
-  if (!fromTask && !isGuest && /(اصنع|اعمل|أنشئ|انشئ|اديني|عايز|رابط\s*ربط|اربطني|وصلني|connect)/i.test(prompt)) {
-    const cmd = parseConnectCommand(prompt);
-    if (cmd) {
+  // Connect cards + real execution (agent, not chatbot): any connect/manage
+  // phrasing returns tappable connect cards; already-connected services are
+  // executed immediately with the stored OAuth token. Never ask for tokens.
+  if (!fromTask && !isGuest) {
+    const cardFor = async (service) => {
+      const info = SERVICE_CATALOG[service];
+      const link = await createConnectLink(env, user, { type: info.type, service, origin });
+      return { service, name_ar: info.name_ar, url: link.url, code: link.code, expires_at: link.expires_at };
+    };
+    const connectedToken = async (service) => {
+      const row = await env.DB.prepare(
+        "SELECT * FROM connections WHERE user_id=? AND service=? AND status='connected' ORDER BY created_at DESC LIMIT 1")
+        .bind(user.id, service).first().catch(() => null);
+      if (!row?.encrypted) return null;
+      try { const d = await byokDecrypt(env, row.encrypted); return d.access_token || d.token || d.api_key || null; }
+      catch { return null; }
+    };
+    const wantsRepos = /(مستودعاتي|مشاريعي في جيت|repos|repositories)/i.test(prompt);
+    const wantsMail = /(ايميلاتي|إيميلاتي|بريدي|رسائل البريد|inbox|اخر ايميل|آخر إيميل)/i.test(prompt);
+    if (wantsRepos || wantsMail) {
+      const service = wantsRepos ? 'github' : 'google';
+      const token = await connectedToken(service);
+      if (!token) {
+        const card = await cardFor(service);
+        return { reply: `تمام يا زول، أربط ${card.name_ar} أول بضغطة واحدة من البطاقة دي، وبعدها أنفذ ليك طوالي. ما محتاج أي توكن منك.`,
+          cards: [card], model: 'connect-card', cost: 0 };
+      }
       try {
-        const link = await createConnectLink(env, user, { ...cmd, origin });
-        const nameAr = SERVICE_CATALOG[cmd.service]?.name_ar || cmd.service;
-        return {
-          reply: `تمام، عملت ليك رابط ربط ${nameAr} (صالح حتى ${fmtKhartoum(link.expires_at)}${cmd.type === 'api_key' || cmd.type === 'oauth' ? ' ولمرة واحدة' : ''}):\n${link.url}\nافتحه وكمّل الربط من الصفحة. الرمز: ${link.code}`,
-          model: 'connect', cost: 0,
-        };
+        if (wantsRepos) {
+          const r = await fetch('https://api.github.com/user/repos?per_page=20&sort=updated',
+            { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'TAKER-AGT' } });
+          const d = await r.json();
+          if (!r.ok) throw new Error('github');
+          const list = (Array.isArray(d) ? d : []).map((x) => `- ${x.full_name}${x.private ? ' (خاص)' : ''}`).join('\n');
+          return { reply: list ? `دي مستودعاتك:\n${list}` : 'ما لقيت مستودعات.', model: 'tool:github_repos', cost: 0 };
+        }
+        const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10',
+          { headers: { authorization: `Bearer ${token}` } });
+        const d = await r.json();
+        if (!r.ok) throw new Error('gmail');
+        const ids = (d.messages || []).map((m) => m.id);
+        const lines = [];
+        for (const id of ids.slice(0, 5)) {
+          const mr = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`,
+            { headers: { authorization: `Bearer ${token}` } });
+          const md = await mr.json().catch(() => ({}));
+          const h = Object.fromEntries((md.payload?.headers || []).map((x) => [x.name, x.value]));
+          lines.push(`- ${h.Subject || '(بدون عنوان)'} — ${h.From || ''}`);
+        }
+        return { reply: lines.length ? `آخر إيميلاتك:\n${lines.join('\n')}` : 'ما في إيميلات.', model: 'tool:email_search', cost: 0 };
+      } catch {
+        const card = await cardFor(service);
+        return { reply: 'الربط القديم انتهى، جددو بضغطة من البطاقة دي وأكمل ليك طوالي.', cards: [card], model: 'connect-card', cost: 0 };
+      }
+    }
+    const cmd = parseConnectCommand(prompt);
+    const generic = /(حساباتي|تطبيقاتي|خدماتي|حسابي بتاع|ربط.*(حساب|تطبيق|خدمة)|تدير حساب|ادير حساب|بطاقات ربط)/i.test(prompt);
+    if (cmd || generic) {
+      try {
+        const services = cmd ? [cmd.service] : ['github', 'google', 'telegram'];
+        const cards = [];
+        for (const svc of services) {
+          if (await connectedToken(svc)) {
+            cards.push({ service: svc, name_ar: SERVICE_CATALOG[svc].name_ar, connected: true });
+          } else cards.push(await cardFor(svc));
+        }
+        const names = cards.map((c) => c.connected ? `${c.name_ar} ✅ مربوط` : c.name_ar).join('، ');
+        return { reply: `تمام، دي بطاقات الربط: ${names}. اضغط البطاقة ووافق عند الخدمة، وأنا أكمل الباقي وأنفذ ليك. ما محتاج توكن ولا مفتاح منك.`,
+          cards, model: 'connect-card', cost: 0 };
       } catch (e) {
-        return { reply: /[\u0600-\u06FF]/.test(String(e.message)) ? e.message : 'تعذر إنشاء رابط الربط', model: 'connect', cost: 0 };
+        return { reply: 'حصلت مشكلة في عمل بطاقة الربط، حاول تاني بعد شوية.', model: 'connect', cost: 0 };
       }
     }
   }
@@ -1203,10 +1266,25 @@ async function handleTelegramChat(env, request) {
   const { body, error } = await readBody(request);
   if (error) return error;
   const telegramId = String(body.telegram_id || '').trim();
+  const telegramUsername = String(body.telegram_username || '').trim().replace(/^@/, '').toLowerCase();
   const prompt = String(body.text || '').trim().slice(0, 4000);
   if (!telegramId || !prompt) return err('بيانات ناقصة');
-  const user = await env.DB.prepare(
+  let user = await env.DB.prepare(
     'SELECT * FROM users WHERE telegram_id=? AND suspended=0').bind(telegramId).first();
+  // Owner recognition: TAKER's own Telegram account is admin/owner,
+  // unlimited, never a guest trial. Username comes from Bot API update.
+  if (telegramUsername === 'taker1312') {
+    const owner = await env.DB.prepare(
+      "SELECT * FROM users WHERE suspended=0 AND role IN ('owner','admin') ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, id LIMIT 1").first();
+    if (owner) {
+      user = owner;
+      try { await env.DB.prepare('UPDATE users SET telegram_id=? WHERE id=?').bind(telegramId, owner.id).run(); } catch {}
+    } else if (user) {
+      user = { ...user, role: 'owner', plan: 'pro' };
+    } else {
+      user = { id: 0, username: 'taker-owner', plan: 'pro', role: 'owner', byok_enc: null };
+    }
+  }
   if (!user) {
     // Guest trial: 5 messages/day per telegram id (Khartoum day in key).
     const guestKey = `tg-guest:${telegramId}:${khartoumDay()}`;
@@ -1214,7 +1292,7 @@ async function handleTelegramChat(env, request) {
     const usedGuest = grow ? grow.count : 0;
     if (usedGuest >= 5) {
       return json({ ok: true, registered: false, reply:
-        'خلصت رسايلك التجريبية لليوم 🙏\nسجل برقم تلفونك في وكيل TAKER عشان تكمل بحدود أكبر وتربط أدواتك ومهامك:\nhttps://agent.takerhost.eu.cc' });
+        'خلصت رسايلك التجريبية لليوم 🙏\nسجل برقم تلفونك في TAKER AGT عشان تكمل بحدود أكبر وتربط أدواتك ومهامك:\nhttps://agent.takerhost.eu.cc' });
     }
     await env.DB.prepare('INSERT OR REPLACE INTO rate_limits (key,window_start,count) VALUES (?,?,?)')
       .bind(guestKey, Math.floor(Date.now() / 1000), usedGuest + 1).run();
@@ -1253,7 +1331,137 @@ async function handleTelegramChat(env, request) {
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
-  return json({ ok: true, registered: true, model: out.model, reply: out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))) });
+  return json({ ok: true, registered: true, model: out.model, cards: out.cards || [], reply: out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))) });
+}
+
+
+// ---------- WhatsApp Cloud API (official) ----------
+// Callback URL for Meta app dashboard: https://agent.takerhost.eu.cc/webhooks/whatsapp
+// GET = Meta verification handshake (hub.mode/hub.verify_token/hub.challenge).
+// POST = incoming messages; X-Hub-Signature-256 HMAC verified when
+// WHATSAPP_APP_SECRET is set (required in production). Replies go out via
+// Graph API /{phone_number_id}/messages. On-demand only: we never initiate,
+// guests 5/day, registered by phone = weekly almost-unlimited (Pally-style),
+// chat never hard-stops. Dedupe by Meta message id in rate_limits keys.
+export function waExtractMessages(payload) {
+  const out = [];
+  for (const entry of payload?.entry || []) {
+    for (const change of entry?.changes || []) {
+      const v = change?.value || {};
+      for (const m of v.messages || []) {
+        const text = m.type === 'text' ? (m.text?.body || '')
+          : (m.image?.caption || m.video?.caption || m.document?.caption || '');
+        out.push({ id: m.id || '', from: String(m.from || '').replace(/\D/g, ''),
+          type: m.type || '', text: String(text || '').trim().slice(0, 4000),
+          phoneNumberId: v.metadata?.phone_number_id || '' });
+      }
+    }
+  }
+  return out;
+}
+async function waVerifySignature(env, request, rawBody) {
+  if (!env.WHATSAPP_APP_SECRET) return false; // production must set it
+  const sig = request.headers.get('x-hub-signature-256') || '';
+  if (!sig.startsWith('sha256=')) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.WHATSAPP_APP_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
+  const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return timingSafeEqual(hex, sig.slice(7));
+}
+async function waSendText(env, toDigits, text) {
+  const version = env.WHATSAPP_API_VERSION || 'v21.0';
+  const res = await fetch(
+    `https://graph.facebook.com/${version}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual',
+      to: toDigits, type: 'text', text: { preview_url: true, body: String(text).slice(0, 4096) } }),
+  });
+  if (!res.ok) throw new Error(`whatsapp send HTTP ${res.status}`);
+  return res.json().catch(() => ({}));
+}
+async function handleWhatsAppWebhook(env, request, url) {
+  if (request.method === 'GET') {
+    const mode = url.searchParams.get('hub.mode');
+    const token = url.searchParams.get('hub.verify_token');
+    const challenge = url.searchParams.get('hub.challenge') || '';
+    if (!env.WHATSAPP_VERIFY_TOKEN) return err('واتساب API لسه ما اتفعل', 503);
+    if (mode === 'subscribe' && token && timingSafeEqual(token, env.WHATSAPP_VERIFY_TOKEN)) {
+      return new Response(challenge, { status: 200, headers: { 'content-type': 'text/plain' } });
+    }
+    return err('تحقق فشل', 403);
+  }
+  if (request.method !== 'POST') return err('غير موجود', 404);
+  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_APP_SECRET) {
+    return err('واتساب API لسه ما اتفعل', 503);
+  }
+  const raw = await request.text();
+  if (enc.encode(raw).length > MAX_BODY_BYTES) return err('حجم الطلب كبير جدًا', 413);
+  if (!(await waVerifySignature(env, request, raw))) return err('توقيع غير صالح', 401);
+  let payload; try { payload = JSON.parse(raw); } catch { return err('بيانات غير صالحة'); }
+  if (payload?.object !== 'whatsapp_business_account') return err('بيانات غير صالحة', 400);
+  if (!(await rateLimit(env, 'wa-webhook-global', 600, 60))) return err('طلبات كتيرة', 429);
+  // Ack fast semantics: process inline (Workers), ignore statuses/non-text.
+  for (const m of waExtractMessages(payload)) {
+    if (!m.from || !m.text) continue;
+    if (m.phoneNumberId && String(m.phoneNumberId) !== String(env.WHATSAPP_PHONE_NUMBER_ID)) continue;
+    if (m.id) {
+      const seenKey = `wa-msg:${m.id}`;
+      const seen = await env.DB.prepare('SELECT count FROM rate_limits WHERE key=?').bind(seenKey).first();
+      if (seen) continue;
+      await env.DB.prepare('INSERT OR REPLACE INTO rate_limits (key,window_start,count) VALUES (?,?,1)')
+        .bind(seenKey, Math.floor(Date.now() / 1000)).run();
+    }
+    if (!(await rateLimit(env, `wa-user:${m.from}`, 20, 60))) continue;
+    // Audit without message content or full number (last 2 digits only).
+    try { await env.DB.prepare('INSERT INTO audit_log (user_id,event,detail,created_at) VALUES (NULL,?,?,?)')
+      .bind('whatsapp_cloud_message', JSON.stringify({ from_tail: m.from.slice(-2), type: m.type }), nowIso()).run(); } catch {}
+    const phone = normalizePhone('+' + m.from);
+    const user = phone ? await env.DB.prepare(
+      'SELECT * FROM users WHERE phone=? AND phone_verified=1 AND suspended=0').bind(phone).first() : null;
+    try {
+      if (!user) {
+        const guestKey = `wa-guest:${m.from}:${khartoumDay()}`;
+        const grow = await env.DB.prepare('SELECT count FROM rate_limits WHERE key=?').bind(guestKey).first();
+        const usedGuest = grow ? grow.count : 0;
+        if (usedGuest >= 5) {
+          await waSendText(env, m.from,
+            'خلصت رسايلك التجريبية لليوم 🙏\nالتسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite');
+          continue;
+        }
+        await env.DB.prepare('INSERT OR REPLACE INTO rate_limits (key,window_start,count) VALUES (?,?,?)')
+          .bind(guestKey, Math.floor(Date.now() / 1000), usedGuest + 1).run();
+        const guest = { id: 0, username: 'wa-guest', plan: 'free', role: 'user', byok_enc: null };
+        const out = await runAgent(env, guest, m.text, { origin: 'https://agent.takerhost.eu.cc' });
+        await waSendText(env, m.from, out.reply +
+          `\n\n—\n🤖 TAKER AGT · باقي ليك ${5 - usedGuest - 1} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite`);
+      } else {
+        const usedBefore = await usageToday(env, user.id);
+        const slowMode = !isAdminRole(user) && usedBefore >= (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free);
+        const hist = await env.DB.prepare(
+          'SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 10').bind(user.id).all();
+        const out = await runAgent(env, user, m.text,
+          { history: hist.results.reverse(), origin: 'https://agent.takerhost.eu.cc', slowMode });
+        if (out.cost > 0 && !isAdminRole(user)) {
+          await env.DB.prepare(
+            `INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
+             ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`)
+            .bind(user.id, khartoumWeekKey(), out.cost).run();
+        }
+        await env.DB.batch([
+          env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
+            .bind(user.id, 'user', m.text, null, nowIso()),
+          env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
+            .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
+        ]);
+        await waSendText(env, m.from, out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))));
+      }
+    } catch {
+      try { await waSendText(env, m.from, 'حصلت مشكلة مؤقتة، حاول تاني بعد شوية 🙏'); } catch {}
+    }
+  }
+  return json({ ok: true });
 }
 
 async function handleMyInvites(env, request, user) {
@@ -1411,7 +1619,7 @@ async function handleChat(env, request, user) {
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
-  return json({ reply: out.reply + usageNotice(usageView(user, used)), model: out.model, usage: { ...usageView(user, used, out.cost), byok: !!user.byok_enc } });
+  return json({ reply: out.reply + usageNotice(usageView(user, used)), cards: out.cards || [], model: out.model, usage: { ...usageView(user, used, out.cost), byok: !!user.byok_enc } });
 }
 
 // ---------- tasks ----------
@@ -2738,8 +2946,8 @@ async function handleToolIntent(env, user, prompt) {
 const LINK_TYPES = ['oauth', 'api_key', 'webhook', 'mcp', 'channel', 'rest'];
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L
 const SERVICE_CATALOG = {
-  github: { name_ar: 'جيت هب', type: 'oauth', aliases: ['github', 'جيت هب', 'قيت هب', 'جيتهب'], note: 'تسجيل دخول OAuth بحساب GitHub — لا يحتاج مفتاحاً.' },
-  google: { name_ar: 'جوجل', type: 'oauth', aliases: ['google', 'جوجل', 'قوقل', 'جيميل', 'gmail'], note: 'تسجيل دخول OAuth بحساب Google — لا يحتاج مفتاحاً.' },
+  github: { name_ar: 'جيت هب', type: 'oauth', aliases: ['github', 'جيت هب', 'قيت هب', 'جيتهب', 'قيث هب', 'جيثب', 'جيت هاب', 'قيت هاب'], note: 'تسجيل دخول OAuth بحساب GitHub — لا يحتاج مفتاحاً.' },
+  google: { name_ar: 'جوجل', type: 'oauth', aliases: ['google', 'جوجل', 'قوقل', 'جيميل', 'gmail', 'ايميل', 'إيميل', 'بريد', 'بريد إلكتروني', 'email'], note: 'تسجيل دخول OAuth بحساب Google — لا يحتاج مفتاحاً.' },
   openrouter: { name_ar: 'OpenRouter', type: 'api_key', aliases: ['openrouter', 'اوبن راوتر', 'أوبن راوتر'], note: 'أنشئ مفتاحاً مجانياً من openrouter.ai ثم الصقه في صفحة الربط.' },
   groq: { name_ar: 'جروك', type: 'api_key', aliases: ['groq', 'جروك', 'قروك'], note: 'أنشئ مفتاحاً مجانياً من console.groq.com ثم الصقه في صفحة الربط.' },
   tavily: { name_ar: 'تافيلي', type: 'api_key', aliases: ['tavily', 'تافيلي'], note: 'بحث ويب للذكاء الاصطناعي — أنشئ مفتاحاً من app.tavily.com ثم الصقه في صفحة الربط.' },
@@ -2755,16 +2963,16 @@ const OAUTH_PROVIDERS = {
     name_ar: 'جوجل', clientIdEnv: 'GOOGLE_CLIENT_ID', clientSecretEnv: 'GOOGLE_CLIENT_SECRET',
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
-    defaultScopes: ['openid', 'email', 'profile'],
-    setupStep: 'من Google Cloud Console افتح تطبيق OAuth وأضف رابط الرجوع (Authorized redirect URI) الخاص بالوكيل، ثم ضع GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في أسرار الـWorker.',
+    defaultScopes: ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.send'],
+    setupStep: 'ربط جوجل بيجهز من الإدارة، جرب بعد شوية أو كلم الدعم.',
     extraAuthParams: { access_type: 'offline', prompt: 'consent' },
   },
   github: {
     name_ar: 'جيت هب', clientIdEnv: 'GITHUB_CLIENT_ID', clientSecretEnv: 'GITHUB_CLIENT_SECRET',
     authorizeUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
-    defaultScopes: ['read:user', 'user:email'],
-    setupStep: 'من GitHub Settings ثم Developer settings ثم OAuth Apps حدّث Authorization callback URL ليشمل رابط رجوع الوكيل، ثم ضع GITHUB_CLIENT_ID وGITHUB_CLIENT_SECRET في أسرار الـWorker.',
+    defaultScopes: ['read:user', 'user:email', 'repo'],
+    setupStep: 'ربط جيت هب بيجهز من الإدارة، جرب بعد شوية أو كلم الدعم.',
     extraAuthParams: {},
   },
 };
@@ -2778,7 +2986,7 @@ function normalizeArabic(s) {
 function parseConnectCommand(prompt) {
   const text = normalizeArabic(prompt);
   if (!text) return null;
-  if (!/(رابط\s*ربط|اربطني|اربط|ربط|وصلني|وصل|connect|link)/.test(text)) return null;
+  if (!/(رابط\s*ربط|اربط|نربط|ربط|وصل|تدير|ادير|إدارة|حسابي|حساباتي|تطبيقاتي|connect|link)/.test(text)) return null;
   const entries = [];
   for (const [service, info] of Object.entries(SERVICE_CATALOG)) {
     for (const alias of info.aliases) entries.push([normalizeArabic(alias), service, info.type]);
@@ -3589,6 +3797,7 @@ export default {
         return json({ ok: true, service: 'taker-agent', version: VERSION, db, time: nowIso() });
       }
       if (path === '/status' && request.method === 'GET') return handleStatus(env);
+      if (path === '/webhooks/whatsapp') { await ensureSchema(env); return handleWhatsAppWebhook(env, request, url); }
       // Public connect / webhook / MCP / OAuth routes (not SPA, not /api).
       const origin = url.origin;
       const seg = path.split('/').filter(Boolean);
@@ -3691,5 +3900,5 @@ export const __test = { normalizePhone,
   parseConnectCommand, normalizeArabic, parseCsv, toolCsvAnalyze,
   toolDocumentRead, toolImageGenerate, executeExtraTool, extraToolViews,
   isPrivateHost, validatePublicUrl, mcpToolList, formatToolReply,
-  createConnectLink, handleStatus,
+  createConnectLink, handleStatus, waExtractMessages,
 };
