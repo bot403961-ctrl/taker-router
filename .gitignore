@@ -1,0 +1,6 @@
+.env
+data/
+computer/
+node_modules/
+logs/
+*.log
