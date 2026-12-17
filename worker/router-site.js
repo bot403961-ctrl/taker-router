@@ -1181,8 +1181,7 @@ async function handleWaLookup(env, request) {
   return json({ registered: true, plan: user.plan || 'free', userId: user.username });
 }
 
-// Telegram agent channel: the @TAKERHOSTSupportbot script forwards agent-mode
-// messages here (same internal secret as wa-lookup). Registered users are
+// Telegram agent channel: the @TAKER_AI_Bot loop forwards messages here (same internal secret as wa-lookup). Registered users are
 // matched by telegram_id saved at phone verification; guests get 5/day.
 async function handleTelegramChat(env, request) {
   if (!(await rateLimit(env, `tgchat:${clientIp(request)}`, 600, 3600))) return err('محاولات كتيرة', 429);
