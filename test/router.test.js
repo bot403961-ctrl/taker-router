@@ -297,16 +297,15 @@ test('phase2: plan limits, BYOK encrypted + bypasses limit, user isolation', asy
 
   const store = new Store();
   store.ensureUser('free-user', 'free-user', 'user', 'free');
-  assert.equal(store.planLimit('free', 'user'), 10);
-  assert.equal(store.planLimit('starter', 'user'), 50);
-  assert.equal(store.planLimit('starter-plus', 'user'), 100);
-  assert.equal(store.planLimit('pro', 'user'), 200);
+  assert.equal(store.planLimit('free', 'user'), 1000);
+  assert.equal(store.planLimit('starter', 'user'), 3000);
+  assert.equal(store.planLimit('starter-plus', 'user'), 6000);
+  assert.equal(store.planLimit('pro', 'user'), 12000);
   assert.equal(store.planLimit('free', 'owner'), Infinity);
-  store.chargeUser('free-user', 10);
+  store.chargeUser('free-user', 1000); // at weekly cap: chat still works
   const router = new Router({ env, store, fetchImpl: mockFetch(() => chatRes('hi')) });
-  await assert.rejects(
-    () => router.chat({ messages: [{ role: 'user', content: 'hi' }] }, { userId: 'free-user' }),
-    (e) => e.code === 'plan_limit');
+  const capped = await router.chat({ messages: [{ role: 'user', content: 'hi' }] }, { userId: 'free-user' });
+  assert.equal(capped.choices[0].message.content, 'hi');
   // BYOK user: own key first, no plan charge
   store.setByok('free-user', enc);
   const seen = [];
@@ -315,7 +314,7 @@ test('phase2: plan limits, BYOK encrypted + bypasses limit, user isolation', asy
   assert.equal(out.choices[0].message.content, 'byok ok');
   assert.equal(seen[0].url, 'https://api.example.com/v1/chat/completions');
   assert.equal(seen[0].auth, 'Bearer sk-secret-1234');
-  assert.equal(store.userUsageToday('free-user'), 10);
+  assert.equal(store.userUsageToday('free-user'), 1001);
 });
 
 test('phase2: per-user computer isolation', async () => {
