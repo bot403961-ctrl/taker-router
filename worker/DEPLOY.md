@@ -153,3 +153,25 @@ npx wrangler d1 execute taker-router-db --remote \
 - المزودين الـdocumented-only (Colab/Kaggle/…) ما موصولين وقت التشغيل
   وبيظهروا `external` في لوحة الأدمن — بدون ادعاء اتصال.
 - التراجع: `npx wrangler rollback` أو إعادة نشر bundle سابق.
+
+## تحديث 2026-12-17: موقع ربط + تسجيل برقم التلفون + Google
+- الواجهة موقع ربط: مركز اتصالات هو الرئيسية، كتالوج خدمات قابل للبحث
+  (78 مدخلًا بحالة شغالة/تحتاج مفتاح/خارجية)، قسم مطورين بمفاتيح API
+  (`/api/api-keys`، المفتاح hash فقط) ونقطة `POST /v1/chat/completions`
+  متوافقة مع OpenAI و`GET /v1/models`. QR روابط الربط محلي داخل الصفحة
+  (qrcode-generator MIT) — الرابط الموقّع ما بيطلع لخدمة خارجية.
+- التسجيل الأساسي برقم التلفون فقط (بدون إيميل): `POST /api/register/phone`
+  (رقم + اسم + كلمة مرور، +249 افتراضي) يرجع رمز 6 أرقام صالح 10 دقائق
+  (hash فقط، حد محاولات 5، rate limit رقم/IP) ورابط
+  `t.me/TAKERHOSTSupportbot?start=verify_<code>`. بوت الدعم
+  (`auto_reply.py`) بيطلب مشاركة الرقم من تيليغرام ويرسل
+  `POST /api/phone/telegram-confirm`؛ لازم رقم تيليغرام يطابق رقم التسجيل.
+  الموقع بيتابع `POST /api/register/phone/status` وبيدخل المستخدم تلقائيًا.
+  الدخول برقم التلفون + كلمة مرور؛ حسابات الإيميل القديمة شغالة.
+  رقم واتساب الأساسي ما بيستخدم أبدًا لإرسال أكواد للعامة.
+- المتابعة باستخدام Google: `GET /auth/google/login` +
+  `/auth/google/login-callback` جاهزة بدون رمز تحقق، لكنها غير مفعّلة
+  لحد ما تتضاف `https://agent.takerhost.eu.cc/auth/google/login-callback`
+  في Authorized redirect URIs لتطبيق OAuth (مشروع taker-host-517809)
+  وتتحط `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` في أسرار الـWorker.
+  لحد وقتها الزر بيوري صفحة عربية صريحة إنها غير مفعّلة.
