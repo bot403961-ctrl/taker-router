@@ -75,7 +75,7 @@ async function lookupAccount(digits) {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-agent-internal': process.env.WA_LOOKUP_SECRET || '' },
+      headers: { 'content-type': 'application/json', 'user-agent': 'taker-wa-bridge/1.0', 'x-agent-internal': process.env.WA_LOOKUP_SECRET || '' },
       body: JSON.stringify({ phone: '+' + digits }),
       signal: AbortSignal.timeout(8000),
     });
