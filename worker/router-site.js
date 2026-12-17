@@ -246,10 +246,12 @@ function ensureSchema(env) {
       .map((s) => env.DB.prepare(s));
     schemaReady = (async () => {
       await env.DB.batch(stmts);
-      for (const col of ['phone TEXT', 'phone_verified INTEGER NOT NULL DEFAULT 0', 'display_name TEXT']) {
+      for (const col of ['phone TEXT', 'phone_verified INTEGER NOT NULL DEFAULT 0', 'display_name TEXT', 'telegram_id TEXT']) {
         try { await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run(); } catch {}
       }
       try { await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL').run(); } catch {}
+      try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_users_telegram ON users(telegram_id) WHERE telegram_id IS NOT NULL').run(); } catch {}
+      try { await env.DB.prepare(`UPDATE users SET telegram_id=(SELECT telegram_id FROM phone_verifications WHERE phone_verifications.user_id=users.id AND telegram_id IS NOT NULL AND telegram_id<>'') WHERE telegram_id IS NULL`).run(); } catch {}
     })().catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;
@@ -482,7 +484,7 @@ function classify(prompt, hasImage) {
   return 'general';
 }
 
-const SYSTEM_PROMPT = 'أنت وكيل TAKER، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط خدمات (اصنع لي رابط ربط GitHub). لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا.';
+const SYSTEM_PROMPT = 'أنت وكيل TAKER، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط تطبيقات (اصنع لي رابط ربط GitHub)، بناء موقع/تقرير/عرض تقديمي كملف (ابني لي موقع...)، ومقارنة منتجات وأسعار بالبحث الحي (قارن بين...). ما تطلب من المستخدم أي مفتاح API أبدًا؛ النظام يوفر النماذج والأدوات بنفسه. لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا.';
 
 // ---------- model calls ----------
 async function callWorkersAI(env, kind, messages, imageBase64) {
@@ -671,10 +673,14 @@ async function callModelRouted(env, kind, messages, imageBase64) {
 // search / fetch augmentation + Arabic task commands + D1 file commands;
 // otherwise model chat. BYOK users skip plan charging.
 async function runAgent(env, user, prompt, { imageBase64 = null, history = [], fromTask = false, origin = '' } = {}) {
+  const isGuest = !user || !user.id;
   const kind = classify(prompt, !!imageBase64);
   const cost = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
 
-  // Explicit file commands (no model call, no cost).
+  // Explicit file commands (no model call, no cost). Guests: register first.
+  if (isGuest && /^(وريني ملفاتي|ملفاتي|قائمة ملفاتي|list files|(?:اقرأ|افتح|احفظ|اكتب|احذف) ملف\b)/.test(prompt.trim())) {
+    return { reply: 'الملفات للمسجلين بس. سجل برقم تلفونك أول: https://agent.takerhost.eu.cc', model: 'guest-guard', cost: 0 };
+  }
   let fm;
   if (/^(وريني ملفاتي|ملفاتي|قائمة ملفاتي|list files)\s*$/.test(prompt.trim())) {
     const rows = await env.DB.prepare('SELECT path,size FROM files WHERE user_id=? ORDER BY path').bind(user.id).all();
@@ -696,13 +702,13 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
 
   // Arabic task commands (skipped when running inside a scheduled task, so a
   // task prompt can never create/run other tasks recursively).
-  if (!fromTask) {
+  if (!fromTask && !isGuest) {
     const taskReply = await handleTaskCommand(env, user, prompt.trim());
     if (taskReply) return { reply: taskReply, model: 'tasks', cost: 0 };
   }
 
   // Connect-link command: «اصنع لي رابط ربط GitHub» -> signed link + URL.
-  if (!fromTask && /(اصنع|اعمل|أنشئ|انشئ|اديني|عايز|رابط\s*ربط|اربطني|وصلني|connect)/i.test(prompt)) {
+  if (!fromTask && !isGuest && /(اصنع|اعمل|أنشئ|انشئ|اديني|عايز|رابط\s*ربط|اربطني|وصلني|connect)/i.test(prompt)) {
     const cmd = parseConnectCommand(prompt);
     if (cmd) {
       try {
@@ -720,7 +726,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
 
   // Extra-tool Arabic intents (weather/prayer/currency/translate/memory/
   // calendar/reminder/news/places) — direct tool reply, no model call.
-  if (!imageBase64) {
+  if (!imageBase64 && !(isGuest && /(تذكر|احفظ في الذاكرة|ذكرني|موعد|تقويم)/.test(prompt))) {
     const toolReply = await handleToolIntent(env, user, prompt);
     if (toolReply) return toolReply;
   }
@@ -731,6 +737,58 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
     const desc = (imgMatch[1] || prompt).trim() || prompt;
     const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(desc)}?width=1024&height=1024&nologo=true`;
     return { reply: `![${desc.slice(0, 80)}](${url})\n\nدي صورتك: «${desc}»`, model: 'image', cost: user.byok_enc ? 0 : 1 };
+  }
+
+  // Manus-style build intents (registered users): generate a real file
+  // (website prototype / report / presentation) and save it to the user's
+  // workspace. Guests get an honest register-first reply.
+  const buildMatch = prompt.match(/(?:ابني|ابنِ|اعمل|اصنع|أنشئ|انشئ|جهز|اكتب)\s+(?:لي\s+)?(موقع|صفحة|نموذج أولي|بروتوتايب|تقرير|عرض تقديمي|برزنتيشن|website|report|presentation)\s*:?\s*([\s\S]*)/i);
+  if (buildMatch && !imageBase64) {
+    if (isGuest) return { reply: 'بناء المواقع والتقارير للمسجلين بس. سجل برقم تلفونك أول: https://agent.takerhost.eu.cc', model: 'guest-guard', cost: 0 };
+    const kindAr = buildMatch[1];
+    const topic = (buildMatch[2] || '').trim() || prompt;
+    const isSite = /(موقع|صفحة|نموذج|بروتوتايب|website)/i.test(kindAr);
+    const isPres = /(عرض|برزنتيشن|presentation)/i.test(kindAr);
+    const sys = isSite
+      ? 'أنت مطور واجهات. اكتب ملف HTML واحد كامل (CSS داخلي، عربي RTL، تصميم نظيف، أزرار صغيرة) فقط بدون أي شرح خارج الكود وبدون أسوار Markdown.'
+      : isPres
+        ? 'اكتب عرضًا تقديميًا كملف HTML واحد: شرائح منفصلة بأقسام، CSS داخلي، عربي RTL، فقط بدون شرح خارج الكود وبدون أسوار Markdown.'
+        : 'اكتب تقريرًا منظمًا بالعربية بصيغة Markdown: عنوان، ملخص، أقسام، نتائج، توصيات. بدون اختراع أرقام؛ اذكر ما لا تعرفه.';
+    try {
+      const out = await callModelRouted(env, isSite || isPres ? 'code' : 'general', [
+        { role: 'system', content: sys },
+        { role: 'user', content: `${kindAr}: ${topic}` },
+      ], null);
+      let content = String(out.content || '').replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
+      if (!content) throw new Error('empty build');
+      const stamp = khartoumDay().replace(/-/g, '');
+      const fname = (isSite ? `site-${stamp}.html` : isPres ? `presentation-${stamp}.html` : `report-${stamp}.md`);
+      const saved = await saveFile(env, user, fname, content.slice(0, 200000));
+      if (saved.error) return { reply: saved.error, model: 'build', cost: 0 };
+      return { reply: `تمام، بنيت ليك ${kindAr} وحفظتو في ملفاتك باسم ${fname} (${saved.size} بايت). افتح قسم الملفات في اللوحة عشان تشوفو وتنزلو. عايز تعديل؟ قول لي شنو أغير.`,
+        model: out.model || 'build', cost: user.byok_enc ? 0 : 3 };
+    } catch {
+      return { reply: 'تعذر البناء الآن، حاول مرة أخرى بعد شوية.', model: 'build', cost: 0 };
+    }
+  }
+
+  // HoloTab-style compare: live web search + comparison table with sources.
+  if (!imageBase64 && /(قارن|مقارنة|compare)/i.test(prompt) && /(سعر|أسعار|منتج|هاتف|تلفون|لابتوب|price|product|phone|laptop|بين|vs)/i.test(prompt)) {
+    const q = prompt.replace(/(قارن لي|قارن|مقارنة بين|مقارنة|compare)/gi, '').trim() || prompt;
+    let results = [];
+    try { results = await webSearch(env, q); } catch {}
+    const srcText = results.length
+      ? results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join('\n\n')
+      : '(ما لقيت نتائج بحث حية)';
+    try {
+      const out = await callModelRouted(env, 'general', [
+        { role: 'system', content: 'قارن بجدول عربي واضح: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
+        { role: 'user', content: `طلب المقارنة: ${prompt}\n\nنتائج بحث حية:\n${srcText}` },
+      ], null);
+      return { reply: String(out.content || ''), model: out.model || 'compare', cost: user.byok_enc ? 0 : 1 };
+    } catch {
+      return { reply: results.length ? `دي نتائج البحث الحية:\n\n${srcText}` : 'تعذرت المقارنة الآن، حاول مرة أخرى.', model: 'compare', cost: 0 };
+    }
   }
 
   // Augment prompt with search results / fetched page text when asked.
@@ -1032,6 +1090,9 @@ async function handleTelegramConfirm(env, request) {
     .bind(username, email, row.password_hash, 'user', 'free', nowIso(), phone, 1, row.display_name).run();
   await env.DB.prepare('UPDATE phone_verifications SET consumed_at=?,user_id=?,telegram_id=? WHERE id=?')
     .bind(nowIso(), ins.meta.last_row_id, String(body.telegram_id || ''), row.id).run();
+  if (body.telegram_id) {
+    try { await env.DB.prepare('UPDATE users SET telegram_id=? WHERE id=?').bind(String(body.telegram_id), ins.meta.last_row_id).run(); } catch {}
+  }
   return json({ ok: true, verified: true });
 }
 
@@ -1051,6 +1112,72 @@ async function handleWaLookup(env, request) {
     'SELECT id,username,plan,suspended FROM users WHERE phone=? AND phone_verified=1').bind(phone).first();
   if (!user || user.suspended) return json({ registered: false });
   return json({ registered: true, plan: user.plan || 'free', userId: user.username });
+}
+
+// Telegram agent channel: the @TAKERHOSTSupportbot script forwards agent-mode
+// messages here (same internal secret as wa-lookup). Registered users are
+// matched by telegram_id saved at phone verification; guests get 5/day.
+async function handleTelegramChat(env, request) {
+  if (!(await rateLimit(env, `tgchat:${clientIp(request)}`, 600, 3600))) return err('محاولات كتيرة', 429);
+  const provided = request.headers.get('x-agent-internal') || '';
+  const row = await env.DB.prepare("SELECT value_enc FROM internal_config WHERE key='wa_lookup_secret_hash'").first();
+  if (!row || !provided || !timingSafeEqual(await sha256Hex(provided), row.value_enc)) return err('غير مصرح', 401);
+  const { body, error } = await readBody(request);
+  if (error) return error;
+  const telegramId = String(body.telegram_id || '').trim();
+  const prompt = String(body.text || '').trim().slice(0, 4000);
+  if (!telegramId || !prompt) return err('بيانات ناقصة');
+  const user = await env.DB.prepare(
+    'SELECT * FROM users WHERE telegram_id=? AND suspended=0').bind(telegramId).first();
+  if (!user) {
+    // Guest trial: 5 messages/day per telegram id (Khartoum day in key).
+    const guestKey = `tg-guest:${telegramId}:${khartoumDay()}`;
+    const grow = await env.DB.prepare('SELECT count FROM rate_limits WHERE key=?').bind(guestKey).first();
+    const usedGuest = grow ? grow.count : 0;
+    if (usedGuest >= 5) {
+      return json({ ok: true, registered: false, reply:
+        'خلصت رسايلك التجريبية لليوم 🙏\nسجل برقم تلفونك في وكيل TAKER عشان تكمل بحدود أكبر وتربط أدواتك ومهامك:\nhttps://agent.takerhost.eu.cc' });
+    }
+    await env.DB.prepare('INSERT OR REPLACE INTO rate_limits (key,window_start,count) VALUES (?,?,?)')
+      .bind(guestKey, Math.floor(Date.now() / 1000), usedGuest + 1).run();
+    const guest = { id: 0, username: 'tg-guest', plan: 'free', role: 'user', byok_enc: null };
+    try {
+      const out = await runAgent(env, guest, prompt, { origin: 'https://agent.takerhost.eu.cc' });
+      const remaining = 5 - usedGuest - 1;
+      return json({ ok: true, registered: false, model: out.model, reply:
+        out.reply + `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. سجل برقمك عشان حدود أكبر وربط أدواتك: https://agent.takerhost.eu.cc` });
+    } catch {
+      return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
+    }
+  }
+  if (!(await rateLimit(env, `tgchat-user:${user.id}`, 30, 60))) return err('رسائل كتيرة بسرعة، استنى دقيقة', 429);
+  const kind = classify(prompt, false);
+  const estimate = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
+  const usedBefore = await usageToday(env, user.id);
+  if (!isAdminRole(user) && estimate > 0 && usedBefore + estimate > (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free)) {
+    return json({ ok: true, registered: true, reply: 'خلص حد خطتك اليومي، جدد بكرة أو رقّي خطتك من الموقع: https://agent.takerhost.eu.cc' });
+  }
+  const hist = await env.DB.prepare(
+    'SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 10').bind(user.id).all();
+  let out;
+  try {
+    out = await runAgent(env, user, prompt, { history: hist.results.reverse(), origin: 'https://agent.takerhost.eu.cc' });
+  } catch {
+    return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
+  }
+  if (out.cost > 0 && !isAdminRole(user)) {
+    await env.DB.prepare(
+      `INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
+       ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`)
+      .bind(user.id, khartoumDay(), out.cost).run();
+  }
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
+      .bind(user.id, 'user', prompt, null, nowIso()),
+    env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
+      .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
+  ]);
+  return json({ ok: true, registered: true, model: out.model, reply: out.reply });
 }
 
 async function handleApiKeys(env, request, user, rest) {
@@ -1163,7 +1290,7 @@ async function handleChat(env, request, user) {
   const estimate = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
   const usedBefore = await usageToday(env, user.id);
   if (!isAdminRole(user) && estimate > 0 && usedBefore + estimate > (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free)) {
-    return json({ error: 'خلص حد خطتك اليومي، جدد بكرة أو رقّي خطتك أو استخدم مفتاحك الخاص', usage: usageView(user, usedBefore) }, 429);
+    return json({ error: 'خلص حد خطتك اليومي، جدد بكرة أو رقّي خطتك', usage: usageView(user, usedBefore) }, 429);
   }
   const hist = await env.DB.prepare(
     'SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 10').bind(user.id).all();
@@ -1171,7 +1298,7 @@ async function handleChat(env, request, user) {
   try {
     out = await runAgent(env, user, prompt, { imageBase64, history: hist.results.reverse(), origin: new URL(request.url).origin });
   } catch {
-    return err(user.byok_enc ? 'تعذر الاتصال بمفتاحك الخاص، شيك على المفتاح والرابط' : 'تعذر توليد الرد الآن، حاول مرة أخرى', 502);
+    return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
   }
   let used = usedBefore;
   if (out.cost > 0 && !isAdminRole(user)) {
@@ -3380,6 +3507,7 @@ export default {
       if (head === 'register' && rest[0] === 'phone' && method === 'POST') return handlePhoneRegister(env, request);
       if (head === 'phone' && rest[0] === 'telegram-confirm' && method === 'POST') return handleTelegramConfirm(env, request);
       if (head === 'internal' && rest[0] === 'wa-lookup' && method === 'POST') return handleWaLookup(env, request);
+      if (head === 'internal' && rest[0] === 'telegram-chat' && method === 'POST') return handleTelegramChat(env, request);
       if (head === 'register' && method === 'POST') return handleRegister(env, request);
       if (head === 'login' && method === 'POST') return handleLogin(env, request);
       if (head === 'logout' && method === 'POST') return handleLogout(env, request);
