@@ -49,7 +49,7 @@ function classify(jid, { fromMe = false, text = '' } = {}) {
   if (t.startsWith('🤖')) return { action: 'ignore', reason: 'own-reply' };
   return { action: 'reply', prompt: t.slice(0, 2000) };
 }
-function quotaFor(account) { return account?.registered ? (PLAN_LIMITS[account.plan] ?? 10) : GUEST_DAILY; }
+function quotaFor(account) { return account?.registered ? (PLAN_LIMITS[account.plan] ?? 1000) : GUEST_DAILY; }
 function khartoumWeekKey() {
   const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
   const dow = (d.getUTCDay() + 6) % 7;
