@@ -15,7 +15,7 @@ const PAIRING_FILE = path.join(PRIV, 'pairing-code.json');
 const QR_FILE = path.join(PRIV, 'pairing-qr.png');
 const SITE = 'https://agent.takerhost.eu.cc';
 const GUEST_DAILY = 5;
-const PLAN_LIMITS = { free: 10, starter: 50, 'starter-plus': 100, pro: 200 };
+const PLAN_LIMITS = { free: 1000, starter: 3000, 'starter-plus': 6000, pro: 12000 }; // weekly, Pally-style
 const MIN_GAP_MS = 3000;
 
 function loadEnv() {
@@ -50,15 +50,32 @@ function classify(jid, { fromMe = false, text = '' } = {}) {
   return { action: 'reply', prompt: t.slice(0, 2000) };
 }
 function quotaFor(account) { return account?.registered ? (PLAN_LIMITS[account.plan] ?? 10) : GUEST_DAILY; }
-function checkQuota(state, digits, account, day = khartoumDay()) {
-  const used = state.usage[digits]?.day === day ? state.usage[digits].count : 0;
+function khartoumWeekKey() {
+  const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const dow = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dow);
+  return 'week:' + d.toISOString().slice(0, 10);
+}
+function checkQuota(state, digits, account, day = null) {
+  const key = day || (account?.registered ? khartoumWeekKey() : khartoumDay());
+  const used = state.usage[digits]?.day === key ? state.usage[digits].count : 0;
   const limit = quotaFor(account);
-  return { ok: used < limit, used, limit, remaining: Math.max(0, limit - used) };
+  // Registered: never hard-stop (Pally-style); warn near cap. Guest: 5/day.
+  const ok = account?.registered ? true : used < limit;
+  return { ok, used, limit, remaining: Math.max(0, limit - used), key,
+    warn: !!account?.registered && used >= limit * 0.8 && used < limit,
+    atCap: !!account?.registered && used >= limit };
 }
 function charge(state, digits, day = khartoumDay()) {
   const cur = state.usage[digits]?.day === day ? state.usage[digits].count : 0;
   state.usage[digits] = { day, count: cur + 1 };
   return state.usage[digits].count;
+}
+function usageNotice(quota) {
+  if (!quota) return '';
+  if (quota.atCap) return '\n\n—\n⚠️ وصلت حد الاستخدام الأسبوعي، لكن المحادثة شغالة بنموذج أخف لحدي ما يتجدد الحد بداية الأسبوع.';
+  if (quota.warn) return `\n\n—\n⚠️ قربت من حد الاستخدام الأسبوعي (باقي ${quota.remaining}). الحد بيتجدد بداية الأسبوع، والمحادثة ما بتقيف.`;
+  return '';
 }
 function guestFooter(remaining) {
   return `\n\n—\n🤖 وكيل TAKER · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite`;
@@ -122,19 +139,17 @@ async function handleMessage(sock, m, state, deps = {}) {
   const send = deps.send || ((t) => sock.sendMessage(jid, { text: t }));
   if (!quota.ok) {
     state.lastReplyAt[digits] = now; saveState(state);
-    await send(account.registered
-      ? `خلصت حد خطتك لليوم (${quota.limit} رسالة). بكرة بتتجدد، أو رقّي خطتك من ${SITE}`
-      : QUOTA_MSG);
+    await send(QUOTA_MSG);
     return { action: 'quota-reply', digits: mask(digits) };
   }
-  charge(state, digits);
+  charge(state, digits, quota.key);
   state.lastReplyAt[digits] = now;
   saveState(state);
   try { await sock.sendPresenceUpdate?.('composing', jid); } catch {}
   try {
     const reply = await (deps.ask || askAgent)(decision.prompt, account.userId || `wa-${digits}`);
     const remaining = quota.remaining - 1;
-    await send(account.registered ? reply : reply + guestFooter(remaining));
+    await send(account.registered ? reply + usageNotice(quota) : reply + guestFooter(remaining));
     return { action: 'replied', digits: mask(digits), registered: !!account.registered };
   } catch (e) {
     await send('حصلت مشكلة مؤقتة، حاول تاني بعد شوية 🙏').catch(() => {});
@@ -265,4 +280,4 @@ if (require.main === module) {
   writeStatus({ state: 'starting', numberMasked: mask(process.env.WA_AGENT_NUMBER || '') });
   start().catch((e) => { console.error('fatal', e.message); process.exit(1); });
 }
-module.exports = { classify, quotaFor, checkQuota, charge, guestFooter, QUOTA_MSG, handleMessage, mask, GUEST_DAILY, PLAN_LIMITS, SITE };
+module.exports = { classify, quotaFor, checkQuota, charge, guestFooter, usageNotice, QUOTA_MSG, handleMessage, mask, GUEST_DAILY, PLAN_LIMITS, SITE };
