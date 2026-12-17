@@ -85,7 +85,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);f
 .okbox{background:rgba(52,211,153,.12);border:1px solid #14532d;color:#bbf7d0;border-radius:11px;padding:10px 13px;font-size:14px;margin-bottom:14px;display:none}
 .check{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--muted);margin:12px 0}
 .check input{margin-top:5px;width:17px;height:17px;accent-color:var(--green)}
-.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.hp{position:absolute!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important;border:0!important;padding:0!important;margin:0!important}
 .legal h3{margin:22px 0 6px}.legal p,.legal li{color:var(--muted);font-size:15px}
 .dash{padding:26px 0 50px}
 .dash-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
@@ -2543,7 +2543,7 @@ var user=null,authChecked=false,chatMsgs=[],chatUsage=null,currentTab="connectio
 var $=function(s,r){return (r||document).querySelector(s)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var I={
-ar:{tag:"موقع ربط وكيلك بأي حاجة",features:"الربط",catalog:"كتالوج الخدمات",developers:"الربط",plans:"الخطط",faq:"الأسئلة",login:"تسجيل الدخول",register:"إنشاء حساب",dashboard:"لوحة التحكم",logout:"خروج",heroBadge:"موقع ربط — مجاني للبداية، بدون بطاقة",hero1:"اربط وكيلك",hero2:"بأي حاجة",heroLead:"وكيل TAKER موقع ربط: اصنع رابط ربط بضغطة، وصّل مزوّدي نماذج وأدوات وقنوات واتساب وتيليغرام وويبهوك وMCP وأي خدمة REST — ووكيلك يستخدمها عند طلبك فقط.",startFree:"سجل برقم تلفونك",seePlans:"شوف كتالوج الخدمات",heroNote:"التسجيل برقم التلفون مع رمز تحقق عبر تيليغرام. الخطة المجانية 10 طلبات يومياً وبدون بطاقة. حدود الخدمات المجانية قد تتغير.",m1t:"روابط ربط بضغطة",m1s:"رابط آمن + QR لأي خدمة، ينتهي ويُلغى وقت ما عايز",m2t:"80 خدمة وأداة",m2s:"نماذج وأدوات وقنوات بحالتها الحقيقية: شغالة أو تحتاج مفتاح",m3t:"ويبهوك وMCP وREST",m3s:"اربط أي تطبيق أو خدمة عندها API، حتى لو ما معروفة",featT:"طرق الربط",featS:"كل طرق توصيل وكيلك بالعالم في مكان واحد، مع حالة حقيقية لكل خدمة وبدون ادعاء اتصال وهمي.",
+ar:{tag:"موقع ربط وكيلك بأي حاجة",features:"الربط",catalog:"كتالوج الخدمات",developers:"الربط",plans:"الخطط",faq:"الأسئلة",login:"تسجيل الدخول",register:"إنشاء حساب",dashboard:"لوحة التحكم",logout:"خروج",heroBadge:"موقع ربط — مجاني للبداية، بدون بطاقة",hero1:"اربط وكيلك",hero2:"بأي حاجة",heroLead:"وكيل TAKER موقع ربط: اصنع رابط ربط بضغطة، وصّل مزوّدي نماذج وأدوات وقنوات واتساب وتيليغرام وويبهوك وMCP وأي خدمة REST — ووكيلك يستخدمها عند طلبك فقط.",startFree:"سجل برقم تلفونك",seePlans:"شوف كتالوج الخدمات",heroNote:"بالدعوة فقط — بالدعوة فقط — كود دعوة + رقم تلفون + رمز تحقق عبر تيليغرام. الخطة المجانية 10 طلبات يومياً وبدون بطاقة. حدود الخدمات المجانية قد تتغير.",m1t:"روابط ربط بضغطة",m1s:"رابط آمن + QR لأي خدمة، ينتهي ويُلغى وقت ما عايز",m2t:"80 خدمة وأداة",m2s:"نماذج وأدوات وأدوات وقنوات شغالة وجاهزة بدون أي مفاتيح منك",m3t:"ويبهوك وMCP وREST",m3s:"اربط أي تطبيق أو خدمة عندها API، حتى لو ما معروفة",featT:"طرق الربط",featS:"كل طرق توصيل وكيلك بالعالم في مكان واحد، مع حالة حقيقية لكل خدمة وبدون ادعاء اتصال وهمي.",
 f1t:"رابط ربط فوري",f1s:"اصنع رابطًا آمنًا بضغطة وشاركه أو امسح QR؛ الرابط ينتهي سريعًا ويعمل مرة واحدة لإدخال الأسرار.",
 f2t:"مزوّدو نماذج وأدوات",f2s:"كتالوج قابل للبحث فيه 41 خدمة أصلية وإضافات: نماذج، بحث، صور، ترجمة، طقس، صلاة، عملات وأكثر.",
 f3t:"قنوات واتساب وتيليغرام",f3s:"اربط قنواتك برمز اقتران آمن. حسابات واتساب العامة تحتاج رقمًا مخصصًا لحماية رقمك الأساسي.",
@@ -2564,11 +2564,11 @@ q3:"هل الوكيل بيشتغل لوحده؟",a3:"لا. ينفّذ فقط ل�
 q4:"ملفاتي آمنة؟",a4:"كل مستخدم عنده مساحة معزولة خاصة بيه. ما بنبيع بياناتك، وتفاصيل أكتر في سياسة الخصوصية.",
 q5:"كيف أدفع للخطط المدفوعة؟",a5:"تواصل معانا من حسابك بعد التسجيل وسنرشدك لطريقة الدفع المتاحة. الخطة المجانية ما تحتاج أي دفع.",
 rights:"وكيل TAKER — صُنع في السودان، للمجتمع.",terms:"الشروط والأحكام",privacy:"سياسة الخصوصية",
-regT:"سجل برقم تلفونك",regS:"رقم تلفون + اسم + كلمة مرور بس. رمز التحقق بيتم عبر تيليغرام، بدون إيميل.",username:"اسم المستخدم",email:"البريد الإلكتروني",password:"كلمة المرور",usernameHint:"3–30 حرفاً: حروف إنجليزية وأرقام و _ فقط",passHint:"8 أحرف على الأقل",agree:"أوافق على",and:"و",createAcc:"إنشاء الحساب",haveAcc:"عندك حساب؟",noAcc:"ما عندك حساب؟",
+regT:"سجل برقم تلفونك",regS:"التسجيل بالدعوة فقط: كود دعوة + رقم تلفون + اسم + كلمة مرور. رمز التحقق عبر تيليغرام، بدون إيميل.",username:"اسم المستخدم",email:"البريد الإلكتروني",password:"كلمة المرور",usernameHint:"3–30 حرفاً: حروف إنجليزية وأرقام و _ فقط",passHint:"8 أحرف على الأقل",agree:"أوافق على",and:"و",createAcc:"إنشاء الحساب",haveAcc:"عندك حساب؟",noAcc:"ما عندك حساب؟",
 loginT:"تسجيل الدخول",loginS:"دخول برقم تلفونك وكلمة المرور.",identifier:"رقم التلفون",loginBtn:"دخول",
 errUser:"اسم المستخدم لازم يكون 3–30 حرفاً (حروف إنجليزية وأرقام و _)",errEmail:"اكتب بريداً إلكترونياً صحيحاً",errPass:"كلمة المرور لازم تكون 8 أحرف على الأقل",errTerms:"لازم توافق على الشروط وسياسة الخصوصية",errId:"اكتب رقم تلفونك",errFill:"املأ كل الحقول المطلوبة",errNet:"تعذّر الاتصال بالخادم، حاول مرة أخرى",loading:"جارٍ التحميل…",saving:"جارٍ الحفظ…",saved:"تم الحفظ بنجاح",deleted:"تم الحذف",done:"تم بنجاح",
 hello:"أهلاً",planLbl:"الخطة",today:"اليوم",remaining:"المتبقي",
-tabChat:"تجربة الوكيل",tabTasks:"المهام",tabFiles:"الملفات",tabUsage:"الاستخدام",tabByok:"مفتاحي الخاص",tabAccount:"الحساب",tabAdmin:"الإدارة",
+tabChat:"تجربة الوكيل",tabTasks:"المهام",tabFiles:"الملفات",tabUsage:"الاستخدام",tabByok:"إعدادات",tabAccount:"الحساب",tabAdmin:"الإدارة",
 chatEmpty:"اكتب طلبك بالعربي أو الإنجليزي — بحث، صورة، كود، ملف، أو مهمة متكررة.",chatPh:"اكتب طلبك هنا… (Enter للإرسال)",send:"إرسال",thinking:"الوكيل يشتغل على طلبك…",model:"النموذج",
 qSearch:"ابحث",qImage:"اعمل صورة",qTask:"جدول مهمة",qSite:"شيّك على موقعي",
 qSearchP:"ابحث في الويب عن: ",qImageP:"اعمل لي صورة: ",qTaskP:"جدول لي مهمة متكررة: كل يوم الساعة 8 صباحاً ",qSiteP:"شيّك على موقعي وأخبرني هل يعمل وما حالته: ",
@@ -2615,7 +2615,7 @@ regT:"Register with your phone",regS:"Phone + name + password. Verification via 
 loginT:"Log in",loginS:"Log in with your phone number and password.",identifier:"Phone number",loginBtn:"Log in",
 errUser:"Username must be 3–30 chars (letters, numbers, _)",errEmail:"Enter a valid email",errPass:"Password must be at least 8 characters",errTerms:"You must agree to the terms and privacy policy",errId:"Enter your phone number",errFill:"Fill in all required fields",errNet:"Could not reach the server, try again",loading:"Loading…",saving:"Saving…",saved:"Saved successfully",deleted:"Deleted",done:"Done",
 hello:"Hello",planLbl:"Plan",today:"Today",remaining:"Remaining",
-tabChat:"Try the agent",tabTasks:"Tasks",tabFiles:"Files",tabUsage:"Usage",tabByok:"My key (BYOK)",tabAccount:"Account",tabAdmin:"Admin",
+tabChat:"Try the agent",tabTasks:"Tasks",tabFiles:"Files",tabUsage:"Usage",tabByok:"Settings",tabAccount:"Account",tabAdmin:"Admin",
 chatEmpty:"Ask in Arabic or English — search, image, code, file, or a recurring task.",chatPh:"Type your request… (Enter to send)",send:"Send",thinking:"The agent is working on it…",model:"Model",
 qSearch:"Search",qImage:"Make an image",qTask:"Schedule a task",qSite:"Check my site",
 qSearchP:"Search the web for: ",qImageP:"Make me an image of: ",qTaskP:"Schedule a recurring task for me: every day at 8am ",qSiteP:"Check my website and tell me if it works and its status: ",
@@ -2705,13 +2705,13 @@ function card(color,ic,title,desc,btn,href,extra){return '<div class="card" styl
 return '<div class="changrid">'
 +card("#25d366","send",ar?"واتساب":"WhatsApp",ar?"راسل الوكيل على رقمو العام. الزائر 5 رسائل تجريبية في اليوم، والمسجل برقمو حدود خطتو ومهامو.":"Text the agent public number. Guests 5/day, registered get plan limits.",ar?"راسل في واتساب":"Chat on WhatsApp",wa,'<p dir="ltr" style="margin:0;font-weight:700;text-align:start">+249 10 130 1695</p>')
 +card("#229ED9","send",ar?"تيليغرام":"Telegram",ar?"راسل الوكيل في تيليغرام واضغط Start — بيرد عليك هناك بنفس حسابك وحدودك. الدعم منفصل بأمر /support.":"Message the agent on Telegram, same account and limits. Support via /support.",ar?"راسل في تيليغرام":"Chat on Telegram",tg,'<p dir="ltr" style="margin:0;font-weight:700;text-align:start">@TAKERHOSTSupportbot</p>')
-+card("#7c3aed","globe",ar?"الموقع":"Website",ar?"سجل برقم تلفونك وكلّم وكيلك من اللوحة، واربط أدواتك ومهامك المتكررة.":"Register by phone and use the dashboard, connections and recurring tasks.",ar?"افتح الموقع":"Open site",user?"#/dashboard":"#/register")
++card("#7c3aed","globe",ar?"الموقع":"Website",ar?"سجل بدعوتك ورقم تلفونك وكلّم وكيلك من اللوحة، واربط أدواتك ومهامك المتكررة.":"Register by phone and use the dashboard, connections and recurring tasks.",ar?"افتح الموقع":"Open site",user?"#/dashboard":"#/register")
 +card("#059669","link",ar?"روابط ربط":"Connect links",ar?"اربط تطبيقاتك وخدماتك برابط ربط آمن بضغطة واحدة — بدون مفاتيح وبدون تعقيد.":"Connect your apps with one secure link — no keys, no hassle.",ar?"اربط تطبيقاتك":"Connect apps",user?"#/dashboard":"#/register")
 +'</div>'}
 function landing(){var ar=lang==="ar";
 function bub(who,txt){return '<div class="bub '+who+'">'+txt+'</div>'}
 function vig(time,title,rows){return '<div class="vig"><div class="time">'+time+' · '+title+'</div>'+rows.join("")+'</div>'}
-var h='<div class="hero"><div><span class="badge">'+icon("bolt")+(ar?"وكيلك الشخصي — مجاني للبداية، بدون بطاقة":"Your personal agent — free to start, no card")+'</span>'
+var h='<div class="hero"><div><span class="badge">'+icon("bolt")+(ar?"وكيلك الشخصي — بالدعوة فقط، بدون بطاقة":"Your personal agent — free to start, no card")+'</span>'
 +'<h1>'+(ar?'وكيلك الخاص.<br><span class="grad">راسلو بس.</span>':'Your own agent.<br><span class="grad">Just text it.</span>')+'</h1>'
 +'<p class="lead">'+(ar?"يتذكر، يربط، ينفذ ويرجع ليك بالنتيجة. إنت تاخد الفضل. موقع ربط يوصّل وكيلك بخدماتك وأدواتك وقنواتك، ويشتغل عند طلبك فقط.":"It remembers, connects and gets things done — only when you ask. A connection site for your services, tools and channels.")+'</p>'
 +'<div class="cta"><a class="btn primary" href="#/register">'+icon("link")+(ar?"سجل برقم تلفونك":"Register with your number")+'</a><a class="btn" href="https://wa.me/249101301695?text='+encodeURIComponent(ar?"سلام وكيل TAKER، عايز أجربك":"Hi TAKER Agent")+'" target="_blank" rel="noopener">'+icon("send")+(ar?"واتساب":"WhatsApp")+'</a><a class="btn" href="https://t.me/TAKERHOSTSupportbot?start=agent" target="_blank" rel="noopener">'+icon("send")+(ar?"تيليغرام":"Telegram")+'</a></div>'
@@ -2744,14 +2744,16 @@ var h='<div class="hero"><div><span class="badge">'+icon("bolt")+(ar?"وكيلك
 +'<div class="plans" style="margin-top:22px">'+PLANS.map(function(p){return '<div class="plan'+(p.pop?" pop":"")+'">'+(p.pop?'<span class="tag">'+t("popular")+'</span>':"")+'<h3>'+planName(p.id)+'</h3><div class="price">$'+p.price+' <small>'+t("perMonth")+'</small></div><div class="sdg">'+(p.sdg?p.sdg.toLocaleString("en-US")+" SDG":"0 SDG")+' · '+p.msgs+" "+t("msgsDay")+'</div><ul>'+p.feats.map(function(f){return '<li>'+icon("check")+'<span>'+t(f)+'</span></li>'}).join("")+'</ul><a class="btn '+(p.pop?"primary":"")+'" href="#/register">'+(p.price?t("choose"):t("startNow"))+'</a></div>'}).join("")+'</div></section>'
 +'<section id="faq" class="faq"><h2>'+t("faqT")+'</h2><div style="height:14px"></div>'
 +[["q1","a1"],["q2","a2"],["q3","a3"],["q4","a4"],["q5","a5"]].map(function(q){return '<details><summary>'+t(q[0])+'</summary><p>'+t(q[1])+'</p></details>'}).join("")+'</section>'
-+'<section class="finalcta"><h2>'+(ar?"دورك هسي.":"Your move.")+'</h2><p class="sub">'+(ar?"كل حاجة في الصفحة دي بدت برسالة واحدة. رسالتك جاهزة — واتساب أو تيليغرام أو الموقع.":"Everything here started with one text — WhatsApp, Telegram or web.")+'</p><div class="cta" style="justify-content:center"><a class="btn primary" href="https://wa.me/249101301695?text='+encodeURIComponent(ar?"سلام وكيل TAKER":"Hi TAKER Agent")+'" target="_blank" rel="noopener">'+icon("send")+(ar?"واتساب":"WhatsApp")+'</a><a class="btn" href="https://t.me/TAKERHOSTSupportbot?start=agent" target="_blank" rel="noopener">'+icon("send")+(ar?"تيليغرام":"Telegram")+'</a><a class="btn" href="#/register">'+(ar?"سجل برقم تلفونك":"Register by phone")+'</a></div><p class="note">'+(ar?"مجانًا للبداية. بدون بطاقة. التسجيل برقم التلفون بس.":"Free to start. No card. Phone only.")+'</p></section>'
++'<section class="finalcta"><h2>'+(ar?"دورك هسي.":"Your move.")+'</h2><p class="sub">'+(ar?"كل حاجة في الصفحة دي بدت برسالة واحدة. رسالتك جاهزة — واتساب أو تيليغرام أو الموقع.":"Everything here started with one text — WhatsApp, Telegram or web.")+'</p><div class="cta" style="justify-content:center"><a class="btn primary" href="https://wa.me/249101301695?text='+encodeURIComponent(ar?"سلام وكيل TAKER":"Hi TAKER Agent")+'" target="_blank" rel="noopener">'+icon("send")+(ar?"واتساب":"WhatsApp")+'</a><a class="btn" href="https://t.me/TAKERHOSTSupportbot?start=agent" target="_blank" rel="noopener">'+icon("send")+(ar?"تيليغرام":"Telegram")+'</a><a class="btn" href="#/register">'+(ar?"سجل برقم تلفونك":"Register by phone")+'</a></div><p class="note">'+(ar?"بالدعوة فقط. بدون بطاقة. ما عندك كود؟ اطلب دعوة من تيليغرام.":"Free to start. No card. Phone only.")+'</p></section>'
 +footer();return h}
 
 function footer(){return '<footer><div class="foot"><span>'+robot(30)+'</span><span>'+t("rights")+'</span><div class="spacer"></div><a href="#/terms">'+t("terms")+'</a><a href="#/privacy">'+t("privacy")+'</a><a href="https://t.me/TAKERHOSTSupportbot" target="_blank" rel="noopener">'+(lang==="ar"?"الدعم":"Support")+'</a></div></footer>'}
+function inviteFromUrl(){try{var m=location.hash.match(/[?&]invite=([^&]+)/);if(m)return decodeURIComponent(m[1]);var q=new URLSearchParams(location.search).get("invite");return q||""}catch(e){return ""}}
 function authForm(mode){var reg=mode==="register";
 return '<div class="panel"><div style="text-align:center">'+robot(84)+'</div><h2>'+t(reg?"regT":"loginT")+'</h2><p class="sub">'+t(reg?"regS":"loginS")+'</p><div class="err" id="formErr"></div>'
 +'<form id="authForm" novalidate>'
-+(reg?'<div class="field"><label>'+(lang==="ar"?"رقم التلفون":"Phone number")+'</label><input name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="+2499xxxxxxxx"><div class="hint">'+(lang==="ar"?"سوداني يبدأ 09 أو +249 — رمز التحقق عبر تيليغرام":"Sudanese 09 or +249 — verification via Telegram")+'</div></div>'
++(reg?'<div class="field"><label>'+(lang==="ar"?"كود الدعوة":"Invite code")+'</label><input name="invite_code" dir="ltr" autocomplete="off" placeholder="TAKER-XXXX-XXXX" value="'+esc(inviteFromUrl())+'"><div class="hint">'+(lang==="ar"?'التسجيل بالدعوة فقط. ما عندك كود؟ <a href="https://t.me/TAKERHOSTSupportbot?start=request_invite" target="_blank" rel="noopener">اطلب دعوة من تيليغرام</a>':'Invite only. No code? Request one on Telegram.')+'</div></div>'
++'<div class="field"><label>'+(lang==="ar"?"رقم التلفون":"Phone number")+'</label><input name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="+2499xxxxxxxx"><div class="hint">'+(lang==="ar"?"سوداني يبدأ 09 أو +249 — رمز التحقق عبر تيليغرام":"Sudanese 09 or +249 — verification via Telegram")+'</div></div>'
 +'<div class="field"><label>'+(lang==="ar"?"الاسم":"Name")+'</label><input name="name" autocomplete="name"></div>'
 +'<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
 :'<div class="field"><label>'+t("identifier")+'</label><input name="identifier" type="tel" dir="ltr" autocomplete="tel" placeholder="+2499xxxxxxxx"></div>')
@@ -2764,13 +2766,14 @@ function bindAuth(mode){$("#authForm").onsubmit=async function(e){e.preventDefau
 function fail(m){err.textContent=m;err.style.display="block"}
 err.style.display="none";
 if(mode==="register"){
-var phone=f.phone.value.trim(),name=f.name.value.trim(),pw=f.password.value;
+var phone=f.phone.value.trim(),name=f.name.value.trim(),pw=f.password.value,inv=(f.invite_code?f.invite_code.value.trim():"");
+if(!inv)return fail(lang==="ar"?"التسجيل بالدعوة فقط — اكتب كود الدعوة أو اطلبه من تيليغرام":"Invite code required");
 if(phone.replace(/\D/g,"").length<9)return fail(lang==="ar"?"اكتب رقم تلفون صحيح":"Enter a valid phone number");
 if(!name)return fail(lang==="ar"?"اكتب اسمك":"Enter your name");
 if(pw.length<8)return fail(t("errPass"));
 if(!f.terms.checked)return fail(t("errTerms"));
 btn.disabled=true;btn.innerHTML='<span class="spin"></span> '+t("loading");
-try{var d=await api("/api/register/phone",{method:"POST",body:{phone:phone,name:name,password:pw,terms:true,website:f.website.value||""}});
+try{var d=await api("/api/register/phone",{method:"POST",body:{phone:phone,name:name,password:pw,invite_code:inv,terms:true,website:f.website.value||""}});
 btn.disabled=false;btn.textContent=t("createAcc");
 var box=$("#verifyBox");
 box.innerHTML='<div class="card"><h4 style="margin:0 0 8px">'+(lang==="ar"?"رمز التحقق":"Verification code")+': <span dir="ltr" style="font-size:22px;letter-spacing:3px">'+esc(d.code)+'</span></h4>'
@@ -3039,10 +3042,17 @@ b.innerHTML='<h3 style="margin:0 0 16px">'+t("accT")+'</h3><div class="card" sty
 +'<dt>'+t("username")+'</dt><dd>'+esc(user.username)+'</dd><dt>'+t("email")+'</dt><dd dir="ltr" style="text-align:start">'+esc(user.email||"—")+'</dd>'
 +'<dt>'+t("role")+'</dt><dd>'+t(user.role==="admin"?"admin":"member")+'</dd><dt>'+t("planLbl")+'</dt><dd>'+esc(planName(user.plan))+'</dd>'
 +'<dt>'+t("created")+'</dt><dd>'+esc(fmtDate(user.created_at))+'</dd></dl></div>'
++'<div class="card" style="margin-bottom:14px"><h4 style="margin:0 0 6px">'+(lang==="ar"?"دعواتي":"My invites")+'</h4><p class="hint" style="margin:0 0 10px">'+(lang==="ar"?"عندك 3 دعوات — شارك الرابط، وكل دعوة بتسجل زول واحد.":"3 invites, one person each.")+'</p><div id="myInvites"><p class="empty">'+t("loading")+'</p></div></div>'
 +'<form id="passForm" class="card"><h4 style="margin:0 0 14px">'+t("changePass")+'</h4><div class="err" id="pErr"></div>'
 +'<div class="field"><label>'+t("curPass")+'</label><input name="current_password" type="password" autocomplete="current-password"></div>'
 +'<div class="field"><label>'+t("newPass")+'</label><input name="new_password" type="password" autocomplete="new-password"><div class="hint">'+t("passHint")+'</div></div>'
 +'<button class="btn primary" id="passBtn" type="submit">'+icon("key")+t("changeBtn")+'</button></form>';
+api("/api/invites").then(function(d){var w=$("#myInvites");if(!w)return;var list=d.invites||[];
+w.innerHTML=list.length?list.map(function(iv){var used=iv.used_count>=iv.max_uses||iv.revoked;
+return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span dir="ltr" style="font-weight:700">'+esc(iv.code)+'</span><span class="chip '+(used?"key":"live")+'">'+(iv.revoked?(lang==="ar"?"ملغية":"Revoked"):used?(lang==="ar"?"مستخدمة":"Used"):(lang==="ar"?"متاحة":"Available"))+'</span>'
++(used?"":'<button class="btn small" data-copy="'+esc(iv.link)+'">'+icon("copy")+(lang==="ar"?"انسخ رابط الدعوة":"Copy invite link")+'</button>')+'</div>'}).join(""):'<p class="empty">—</p>';
+w.querySelectorAll("[data-copy]").forEach(function(btn){btn.onclick=function(){navigator.clipboard.writeText(btn.dataset.copy).then(function(){toast(lang==="ar"?"اتنسخ رابط الدعوة":"Copied")})}})})
+.catch(function(ex){var w=$("#myInvites");if(w)w.innerHTML='<p class="empty">'+esc(ex.message)+'</p>'});
 $("#passForm").onsubmit=async function(e){e.preventDefault();var f=e.target,err=$("#pErr"),btn=$("#passBtn");
 if(!f.current_password.value||f.new_password.value.length<8){err.textContent=t("errPass");err.style.display="block";return}
 err.style.display="none";btn.disabled=true;btn.innerHTML='<span class="spin"></span> '+t("saving");
@@ -3051,9 +3061,32 @@ catch(ex){err.textContent=ex.message;err.style.display="block"}
 btn.disabled=false;btn.innerHTML=icon("key")+t("changeBtn")}}
 function actChip(a){var m={live:["live","stLive"],needs_key:["key","stKey"],needs_tap:["tap","stTap"],external:["ext","stExt"]}[a]||["","stKey"];
 return '<span class="chip '+m[0]+'">'+t(m[1])+'</span>'}
+async function loadAdminInvites(){var w=$("#invitesWrap");if(!w)return;
+try{var d=await api("/api/admin/invites");var list=d.invites||[];
+w.innerHTML=list.length?'<div class="tablewrap"><table><thead><tr><th>'+(lang==="ar"?"الكود":"Code")+'</th><th>'+(lang==="ar"?"استُخدم":"Used")+'</th><th>'+(lang==="ar"?"منو استخدمه":"Used by")+'</th><th>'+(lang==="ar"?"ينتهي":"Expires")+'</th><th></th></tr></thead><tbody>'
++list.map(function(iv){return '<tr><td dir="ltr"><b>'+esc(iv.code)+'</b>'+(iv.revoked?' <span class="chip key">'+(lang==="ar"?"ملغي":"Revoked")+'</span>':"")+'</td><td>'+iv.used_count+'/'+iv.max_uses+'</td><td>'+((iv.uses||[]).map(function(u){return esc(u.display_name||u.username||u.phone||"")}).join("، ")||"—")+'</td><td>'+(iv.expires_at?fmtDate(iv.expires_at):"—")+'</td>'
++'<td><button class="btn small" data-copy="'+esc(iv.link)+'">'+icon("copy")+'</button> '+(iv.revoked?"":'<button class="btn small ghost" data-revoke="'+esc(iv.id)+'">'+(lang==="ar"?"إلغاء":"Revoke")+'</button>')+'</td></tr>'}).join("")
++'</tbody></table></div>':'<p class="empty">'+(lang==="ar"?"ما في أكواد لسه — ولّد أول دفعة فوق.":"No invites yet.")+'</p>';
+w.querySelectorAll("[data-copy]").forEach(function(btn){btn.onclick=function(){navigator.clipboard.writeText(btn.dataset.copy).then(function(){toast(lang==="ar"?"اتنسخ":"Copied")})}});
+w.querySelectorAll("[data-revoke]").forEach(function(btn){btn.onclick=async function(){try{await api("/api/admin/invites/"+encodeURIComponent(btn.dataset.revoke)+"/revoke",{method:"POST",body:{}});toast(lang==="ar"?"اتلغى الكود":"Revoked");loadAdminInvites()}catch(ex){toast(ex.message,true)}}})}
+catch(ex){w.innerHTML='<p class="empty">'+esc(ex.message)+'</p>'}}
 async function tabAdmin(){var b=$("#tabBody");
 b.innerHTML='<h3 style="margin:0 0 4px">'+t("actT")+'</h3><p class="sub">'+t("actS")+'</p><div id="provWrap"><p class="empty">'+t("loading")+'</p></div>'
++'<h3 style="margin:26px 0 6px">'+(lang==="ar"?"الدعوات":"Invites")+'</h3><p class="sub">'+(lang==="ar"?"التسجيل بالدعوة فقط — ولّد أكواد وشاركها، وشوف منو استخدمها.":"Invite-only registration.")+'</p>'
++'<div class="card" style="margin-bottom:14px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">'
++'<div class="field" style="margin:0"><label>'+(lang==="ar"?"العدد":"Count")+'</label><input id="invCount" type="number" value="5" min="1" max="100" style="width:80px"></div>'
++'<div class="field" style="margin:0"><label>'+(lang==="ar"?"استخدامات للكود":"Uses each")+'</label><input id="invUses" type="number" value="1" min="1" max="1000" style="width:90px"></div>'
++'<div class="field" style="margin:0"><label>'+(lang==="ar"?"صلاحية (يوم)":"Days")+'</label><input id="invDays" type="number" value="30" min="1" max="365" style="width:80px"></div>'
++'<button class="btn primary" id="invGen">'+icon("plus")+(lang==="ar"?"ولّد أكواد":"Generate")+'</button></div><div id="invNew"></div></div>'
++'<div id="invitesWrap"><p class="empty">'+t("loading")+'</p></div>'
 +'<h3 style="margin:26px 0 14px">'+t("adminT")+'</h3><div id="usersWrap"><p class="empty">'+t("loading")+'</p></div>';
+loadAdminInvites();
+$("#invGen").onclick=async function(){var btn=this;btn.disabled=true;
+try{var d=await api("/api/admin/invites",{method:"POST",body:{count:Number($("#invCount").value)||1,max_uses:Number($("#invUses").value)||1,expires_days:Number($("#invDays").value)||30}});
+$("#invNew").innerHTML='<p class="hint" style="margin-top:10px">'+(lang==="ar"?"أكواد جديدة — انسخ وشارك:":"New codes:")+'</p>'+(d.invites||[]).map(function(iv){
+return '<div class="row between" style="padding:6px 0"><span dir="ltr" style="font-weight:700">'+esc(iv.code)+'</span><button class="btn small" data-copy="'+esc(iv.link)+'">'+icon("copy")+(lang==="ar"?"انسخ الرابط":"Copy link")+'</button></div>'}).join("");
+$("#invNew").querySelectorAll("[data-copy]").forEach(function(b2){b2.onclick=function(){navigator.clipboard.writeText(b2.dataset.copy).then(function(){toast(lang==="ar"?"اتنسخ":"Copied")})}});
+loadAdminInvites()}catch(ex){toast(ex.message,true)}btn.disabled=false};
 try{var d=await api("/api/admin/providers");var provs=d.providers||[];
 var live=provs.filter(function(p){return p.activation==="live"}).length;
 var ext=provs.filter(function(p){return p.activation==="external"}).length;
@@ -3094,7 +3127,7 @@ $("#usersWrap").querySelectorAll("[data-plan]").forEach(function(sel){sel.onchan
 try{await api("/api/admin/users/"+encodeURIComponent(sel.dataset.plan)+"/plan",{method:"POST",body:{plan:sel.value}});toast(t("saved"))}
 catch(ex){toast(ex.message,true)}sel.disabled=false}})}
 catch(ex){$("#usersWrap").innerHTML='<p class="empty">'+esc(ex.message)+'</p>'}}
-async function route(){var hash=location.hash||"#/";
+async function route(){var hash=(location.hash||"#/").split("?")[0];
 var anchor="";var m=hash.match(/^#\/#(.+)$/);if(m){anchor=m[1];hash="#/"}
 var app=$("#app");
 if(hash==="#/"||hash==="#"){app.innerHTML=landing();bindCatalog();bindCopy(app);
