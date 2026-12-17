@@ -30,7 +30,7 @@ test('handleMessage: guest gets reply + registration footer, duplicate ignored',
   const deps = { lookup: async () => ({ registered: false }), ask: async () => 'أقدر أبحث وأعمل مهام', send: async (t) => sent.push(t) };
   const r1 = await wa.handleMessage(null, m, state, deps);
   assert.equal(r1.action, 'replied');
-  assert.match(sent[0], /سجل برقمك/);
+  assert.match(sent[0], /بالدعوة فقط/);
   const r2 = await wa.handleMessage(null, m, state, deps);
   assert.equal(r2.reason, 'duplicate');
   assert.equal(sent.length, 1);
