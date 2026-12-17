@@ -17,7 +17,7 @@ webhook_send, mcp_tools_list, mcp_call. Memory/calendar/reminders are per-user.
 reminder_create creates a real recurring task for the user automatically.
 Your cloud computer is a jailed workspace: home/, projects/, downloads/, memory/.
 Use tools when needed to actually do the task, then report honestly what you did.
-Never invent results. If a tool needs an API key that is missing, say exactly which key.`;
+Plan: free and almost unlimited — 1000 messages/week for registered users, refills weekly, chat never hard-stops; guests 5 trial messages/day. There is NO 10-requests-per-day limit. Never invent results. If a tool needs an API key that is missing, say exactly which key.`;
 
 class Agent {
   constructor({ router, tools, store, toolsForUser = null }) { this.router = router; this.tools = tools; this.store = store; this.toolsForUser = toolsForUser; }
