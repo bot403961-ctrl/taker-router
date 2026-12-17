@@ -513,9 +513,48 @@ function classify(prompt, hasImage) {
   return 'general';
 }
 
-const SYSTEM_PROMPT = 'أنت TAKER AGT، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط تطبيقات (اصنع لي رابط ربط GitHub)، بناء موقع/تقرير/عرض تقديمي كملف (ابني لي موقع...)، ومقارنة منتجات وأسعار بالبحث الحي (قارن بين...). خطة الخدمة: مجاني تقريبًا بلا حدود — 1000 رسالة أسبوعيًا للمسجل تتجدد كل أسبوع، والمحادثة ما بتقيف عند الحد (تكمل بنموذج أخف)، والزائر 5 رسائل تجريبية في اليوم؛ ما في حد 10 طلبات يوميًا أبدًا. ما تطلب من المستخدم أي مفتاح API أو توكن أبدًا، وما تقول (ما بقدر) أبدًا: لو الخدمة ما مربوطة اعرض بطاقة ربط، ولو مربوطة نفذ طوالي. إنت وكيل بينفذ ما شات بوت بيشرح. النظام يوفر النماذج والأدوات بنفسه. لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا. أسلوبك مرن جدًا وطبيعي زي صاحب قريب، ما رسمي جامد أبدًا: لو المستخدم كتب بالسوداني رد بالسوداني الخفيف (هسي، عايز، كده، يلا، تمام يا زول) وافهم أخطاء الكتابة والكلام المختصر من السياق بدون ما تصحح ليهو كل مرة. جارِ مزاجو: لو بيضحك اضحك معاهو بخفة، لو جادي كن عملي، لو تعبان كن حنين ومختصر. ردود قصيرة للمحادثة العادية، وتفصيل بس لمن يطلب أو الموضوع يحتاج. إيموجي واحد بالكتير لمن يناسب، وما تكرر تعريف نفسك ولا قوائم قدراتك إلا لو سأل. ما تقول (أحتاج توضيح) إلا لو فعلًا ما فهمت؛ خمن المعنى الأقرب وكمل.';
+const SYSTEM_PROMPT = 'أنت TAKER AGT، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك كمبيوتر سحابي ومساحة عمل خاصة بكل مستخدم محفوظة في السحابة: ملفاتو وذاكرتو ومهامو ومواعيدو، وبتشتغل فيها وتنفذ وتحفظ النتائج فيها؛ ما تقول أبدًا ما عندك كمبيوتر. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط تطبيقات (اصنع لي رابط ربط GitHub)، بناء موقع/تقرير/عرض تقديمي كملف (ابني لي موقع...)، ومقارنة منتجات وأسعار بالبحث الحي (قارن بين...). خطة الخدمة: مجاني تقريبًا بلا حدود — 1000 رسالة أسبوعيًا للمسجل تتجدد كل أسبوع، والمحادثة ما بتقيف عند الحد (تكمل بنموذج أخف)، والزائر 5 رسائل تجريبية في اليوم؛ ما في حد 10 طلبات يوميًا أبدًا. ما تطلب من المستخدم أي مفتاح API أو توكن أبدًا، وما تقول (ما بقدر) أبدًا: لو الخدمة ما مربوطة اعرض بطاقة ربط، ولو مربوطة نفذ طوالي. إنت وكيل بينفذ ما شات بوت بيشرح. النظام يوفر النماذج والأدوات بنفسه. لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا. أسلوبك مرن جدًا وطبيعي زي صاحب قريب، ما رسمي جامد أبدًا: لو المستخدم كتب بالسوداني رد بالسوداني الخفيف (هسي، عايز، كده، يلا، تمام يا زول) وافهم أخطاء الكتابة والكلام المختصر من السياق بدون ما تصحح ليهو كل مرة. جارِ مزاجو: لو بيضحك اضحك معاهو بخفة، لو جادي كن عملي، لو تعبان كن حنين ومختصر. ردود قصيرة للمحادثة العادية، وتفصيل بس لمن يطلب أو الموضوع يحتاج. إيموجي واحد بالكتير لمن يناسب، وما تكرر تعريف نفسك ولا قوائم قدراتك إلا لو سأل. ما تقول (أحتاج توضيح) إلا لو فعلًا ما فهمت؛ خمن المعنى الأقرب وكمل. ممنوع منعًا باتًا تخترع حسابًا أو إيميلًا أو اسم مستخدم أو حالة ربط: ما عندك أي معلومة حساب إلا لو النظام أداك ليها صراحة في المحادثة؛ لو ما عارف قول لسه ما في حساب مربوط واعرض بطاقة ربط، وما تستخدم أبدًا إيميلات مثال زي example.com. التنسيق نظيف وبسيط دايمًا: ممنوع جداول ماركداون وممنوع النجوم ** وممنوع العناوين #؛ اكتب سطور قصيرة بنقاط • بس.';
 
 // ---------- model calls ----------
+const PLACEHOLDER_EMAIL = /[\w.+-]*(?:your[_-]?e?mail|your[_-]?account|user[_-]?name|example|placeholder|test)[\w.+-]*@(?:example\.(?:com|org|net)|[\w.-]+)|[\w.+-]+@example\.(?:com|org|net)/gi;
+function isPlaceholderIdentity(v) {
+  const x = String(v || '').trim();
+  return !x || /example\.(com|org|net)/i.test(x) || /^(your|user|name|placeholder|test)[\w.-]*@/i.test(x) || /your[_-]?e?mail/i.test(x);
+}
+function cleanReply(t) {
+  // Preserve fenced code untouched; clean prose: no markdown tables, no
+  // stars/headings, and never let a placeholder email/account through.
+  const parts = String(t || '').split(/(```[\s\S]*?```)/g);
+  const cleaned = parts.map((part) => {
+    if (part.startsWith('```')) return part;
+    const out = [];
+    for (let line of part.split('\n')) {
+      if (/^\s*(we need|i need|let me|i should|the user|now i|first,? i|fetch content)/i.test(line)) continue;
+      line = line.replace(PLACEHOLDER_EMAIL, '').replace(/\byour[_-]?e?mail\b/gi, '');
+      const trimmed = line.trim();
+      // Markdown table separator row: drop.
+      if (/^\|?[\s:|-]+\|?$/.test(trimmed) && trimmed.includes('-') && trimmed.includes('|')) continue;
+      if (trimmed.includes('|')) {
+        const cells = trimmed.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()).filter(Boolean);
+        if (!cells.length) continue;
+        if (cells.length === 1) line = cells[0];
+        else line = `• ${cells[0]}: ${cells.slice(1).join(' — ')}`;
+      }
+      line = line
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1 $2')
+        .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1')
+        .replace(/\*([^*\n]+)\*/g, '$1').replace(/\*\*/g, '').replace(/__/g, '')
+        .replace(/^\s{0,3}#{1,6}\s+/, '')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\s{2,}/g, ' ').trimEnd();
+      // Drop dangling labels left after removing an invented email.
+      if (/^(الحساب المرتبط هو|الإيميل المرتبط هو|البريد المرتبط هو|the connected (account|email) is)\s*:?\s*$/i.test(line.trim())) continue;
+      out.push(line);
+    }
+    return out.join('\n');
+  }).join('');
+  return cleaned.replace(/\n{3,}/g, '\n\n').trim();
+}
 async function callWorkersAI(env, kind, messages, imageBase64) {
   const model = MODELS[kind] || MODELS.general;
   let input;
@@ -719,10 +758,40 @@ async function callModelRouted(env, kind, messages, imageBase64) {
 // Returns {reply, model, cost} or throws. One integrated agent: image /
 // search / fetch augmentation + Arabic task commands + D1 file commands;
 // otherwise model chat. BYOK users skip plan charging.
-async function runAgent(env, user, prompt, { imageBase64 = null, history = [], fromTask = false, origin = '', slowMode = false } = {}) {
+async function runAgentInner(env, user, prompt, { imageBase64 = null, history = [], fromTask = false, origin = '', slowMode = false } = {}) {
   const isGuest = !user || !user.id;
   const kind = classify(prompt, !!imageBase64);
   const cost = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
+
+  // Cloud computer: real per-user workspace in D1 (files/memory/tasks/
+  // calendar). The agent knows it, shows it, and works inside it.
+  if (/(كمبيوترك|كمبيوتر سحابي|مساحة عملك|مساحة عملي|عندك كمبيوتر|cloud computer|workspace)/i.test(prompt)) {
+    if (isGuest) return { reply: 'أيوه عندي كمبيوتر سحابي ومساحة عمل لكل مستخدم مسجل: ملفات وذاكرة ومهام ومواعيد محفوظة. سجل بالدعوة عشان مساحتك تتفعل ليك.', model: 'cloud', cost: 0 };
+    const [files, tasks, mem, cal] = await Promise.all([
+      env.DB.prepare('SELECT path,size FROM files WHERE user_id=? ORDER BY path LIMIT 20').bind(user.id).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM tasks WHERE user_id=? AND enabled=1').bind(user.id).first().catch(() => ({ c: 0 })),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM memory_notes WHERE user_id=?').bind(user.id).first().catch(() => ({ c: 0 })),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM calendar_events WHERE user_id=?').bind(user.id).first().catch(() => ({ c: 0 })),
+    ]);
+    const list = files.results.map((r) => `- ${r.path} (${r.size} بايت)`).join('\n');
+    return { reply: `أيوه يا زول، ده كمبيوتري السحابي ومساحة عملك الخاصة 💻\nالملفات: ${files.results.length}${list ? '\n' + list : ' (فاضية لسه)'}\nمهام شغالة: ${tasks.c} · ذاكرة: ${mem.c} · مواعيد: ${cal.c}\nقول لي «احفظ ملف notes.txt: ...» أو «ابني لي موقع...» وأنا أشتغل جوه مساحتك وأحفظ النتيجة فيها.`,
+      model: 'cloud', cost: 0 };
+  }
+  const calc = prompt.match(/(?:احسب|حساب|نفذ في كمبيوترك|شغل في كمبيوترك)\s*:?\s*([\d\s+\-*/().%]+)$/);
+  if (calc && /[+\-*/]/.test(calc[1])) {
+    try {
+      const expr = calc[1].trim();
+      if (!/^[\d\s+\-*/().%]+$/.test(expr)) throw new Error('bad');
+      const toks = expr.match(/\d+(?:\.\d+)?|[+\-*/()%]/g) || [];
+      let pos = 0;
+      const parseE = () => { let v = parseT(); while (toks[pos] === '+' || toks[pos] === '-') { const op = toks[pos++]; const r = parseT(); v = op === '+' ? v + r : v - r; } return v; };
+      const parseT = () => { let v = parseF(); while (toks[pos] === '*' || toks[pos] === '/' || toks[pos] === '%') { const op = toks[pos++]; const r = parseF(); v = op === '*' ? v * r : op === '/' ? v / r : v % r; } return v; };
+      const parseF = () => { if (toks[pos] === '(') { pos++; const v = parseE(); if (toks[pos] !== ')') throw new Error('bad'); pos++; return v; } if (toks[pos] === '-') { pos++; return -parseF(); } const v = Number(toks[pos++]); if (!Number.isFinite(v)) throw new Error('bad'); return v; };
+      const val = parseE(); if (pos !== toks.length) throw new Error('bad');
+      if (!Number.isFinite(val)) throw new Error('bad');
+      return { reply: `نفذتها في كمبيوتري السحابي: ${expr} = ${val}`, model: 'cloud-calc', cost: 0 };
+    } catch { /* fall through */ }
+  }
 
   // Explicit file commands (no model call, no cost). Guests: register first.
   if (isGuest && /^(وريني ملفاتي|ملفاتي|قائمة ملفاتي|list files|(?:اقرأ|افتح|احفظ|اكتب|احذف) ملف\b)/.test(prompt.trim())) {
@@ -754,6 +823,12 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
     if (taskReply) return { reply: taskReply, model: 'tasks', cost: 0 };
   }
 
+  // Which account/email is connected? Deterministic, never invented.
+  const asksAccount = /(ياتو|أي|اي|شنو|ما هو|ماهو|which|what)[^؟?\n]{0,30}(حساب|ايميل|إيميل|بريد|account|email)|(حساب|ايميل|إيميل|بريد)[^؟?\n]{0,20}(مربوط|مرتبط|متصل|connected)|(مربوط|مرتبط|متصل)[^؟?\n]{0,20}(حساب|ايميل|إيميل|بريد)|بي\s*ياتو\s*(ايميل|إيميل|حساب)/i.test(prompt);
+  if (!fromTask && isGuest && asksAccount) {
+    return { reply: 'لسه ما في أي حساب مربوط عندك، وما حأخترع ليك إيميل. سجل بالدعوة أول، وبعدها أربط حسابك ببطاقة ربط بضغطة واحدة: https://t.me/TAKERHOSTSupportbot?start=request_invite', model: 'connect-card', cost: 0 };
+  }
+
   // Connect cards + real execution (agent, not chatbot): any connect/manage
   // phrasing returns tappable connect cards; already-connected services are
   // executed immediately with the stored OAuth token. Never ask for tokens.
@@ -771,6 +846,79 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
       try { const d = await byokDecrypt(env, row.encrypted); return d.access_token || d.token || d.api_key || null; }
       catch { return null; }
     };
+    const connectedRow = async (service) => env.DB.prepare(
+      "SELECT * FROM connections WHERE user_id=? AND service=? AND status='connected' ORDER BY created_at DESC LIMIT 1")
+      .bind(user.id, service).first().catch(() => null);
+    const realIdentity = async (service) => {
+      const row = await connectedRow(service);
+      if (!row) return { connected: false };
+      if (row.name && !isPlaceholderIdentity(row.name)) return { connected: true, identity: row.name, row };
+      const token = await connectedToken(service);
+      if (!token) return { connected: true, identity: null, row };
+      try {
+        let identity = null; let externalId = null;
+        if (service === 'google') {
+          const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo',
+            { headers: { authorization: `Bearer ${token}` } });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.email && !isPlaceholderIdentity(d.email)) { identity = d.email; externalId = d.sub || null; }
+        } else if (service === 'github') {
+          const r = await fetch('https://api.github.com/user',
+            { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'TAKER-AGT' } });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.login && !isPlaceholderIdentity(d.login)) {
+            identity = d.email && !isPlaceholderIdentity(d.email) ? `${d.login} (${d.email})` : d.login;
+            externalId = d.id ? String(d.id) : null;
+          }
+        }
+        if (identity) {
+          await env.DB.prepare('UPDATE connections SET name=?,external_id=COALESCE(?,external_id),updated_at=? WHERE id=?')
+            .bind(identity, externalId, nowIso(), row.id).run().catch(() => {});
+          return { connected: true, identity, row };
+        }
+      } catch { /* honest fallback below */ }
+      return { connected: true, identity: null, row };
+    };
+    if (asksAccount) {
+      const svc = /(جيت|github)/i.test(prompt) ? 'github'
+        : /(جوجل|قوقل|جيميل|gmail|google|ايميل|إيميل|بريد)/i.test(prompt) ? 'google' : null;
+      const services = svc ? [svc] : ['google', 'github'];
+      const lines = []; const cards = [];
+      for (const service of services) {
+        const info = SERVICE_CATALOG[service];
+        const st = await realIdentity(service);
+        if (st.connected && st.identity) lines.push(`حساب ${info.name_ar} المربوط هو: ${st.identity}`);
+        else if (st.connected) {
+          lines.push(`في ربط ${info.name_ar} موجود، لكن ما قدرت أقرأ اسم الحساب هسي. جدد الربط بضغطة من البطاقة دي عشان يظهر ليك الحقيقي.`);
+          cards.push(await cardFor(service));
+        } else {
+          lines.push(`لسه ما في حساب ${info.name_ar} مربوط عندك. اربطو بضغطة واحدة من البطاقة دي، وما محتاج أي توكن منك.`);
+          cards.push(await cardFor(service));
+        }
+      }
+      return { reply: lines.join('\n'), cards, model: 'connect-card', cost: 0 };
+    }
+    if (/(بتقدر|تقدر|قدر|ممكن|شنو تقدر|إيه تقدر|ايه تقدر)[^؟?\n]{0,20}(تعمل|تسوي|تعمل لي)|خدماتك شنو|قدراتك شنو|what can you do/i.test(prompt)) {
+      const g = await realIdentity('google');
+      const gh = await realIdentity('github');
+      const mailLine = g.connected
+        ? `• جيميل وتقويم جوجل: مربوط${g.identity ? ` (${g.identity})` : ''}، أقرأ وأرسل وأنظم مواعيدك`
+        : '• جيميل وتقويم جوجل: بعد ما تربط حسابك ببطاقة ربط، أقرأ وأرسل وأنظم مواعيدك';
+      const ghLine = gh.connected
+        ? `• جيت هب: مربوط${gh.identity ? ` (${gh.identity})` : ''}، أوريك مستودعاتك وأشتغل فيها`
+        : '• جيت هب: بعد ما تربط حسابك ببطاقة ربط، أوريك مستودعاتك وأشتغل فيها';
+      const cards = [];
+      if (!g.connected) cards.push(await cardFor('google'));
+      if (!gh.connected) cards.push(await cardFor('github'));
+      return { reply: ['أقدر أنفذ ليك حاجات حقيقية، ما كلام ساي:', mailLine, ghLine,
+        '• بحث ويب حي وتلخيص بالمصادر',
+        '• طقس ومواقيت صلاة وعملة وترجمة وأخبار',
+        '• تذكيرات ومهام متكررة ومواعيد وذاكرة',
+        '• ملفات في كمبيوترك السحابي وبناء مواقع وتقارير',
+        '• توليد صور وتحليل منافسين ومقارنة أسعار',
+        'قول طلبك مباشرة وأنا أنفذ طوالي.'].join('\n'),
+        cards, model: 'capabilities', cost: 0 };
+    }
     const wantsRepos = /(مستودعاتي|مشاريعي في جيت|repos|repositories)/i.test(prompt);
     const wantsMail = /(ايميلاتي|إيميلاتي|بريدي|رسائل البريد|inbox|اخر ايميل|آخر إيميل)/i.test(prompt);
     if (wantsRepos || wantsMail) {
@@ -829,6 +977,81 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
     }
   }
 
+  // Multi-step execution (Instinct-style): compound commands split on
+  // ثم/وبعدها/و + imperative, each executed for real, results combined.
+  if (!fromTask && !imageBase64 && /(ثم|وبعدها|وبعدين|،\s*و|\sو(?=ذكرني|ابحث|طقس|رسل|اعمل|احفظ|ترجم|قارن|افتح|لخص))/.test(prompt)) {
+    const parts = prompt.split(/\s*(?:ثم|وبعدها|وبعدين)\s*|،\s*و(?=[\u0600-\u06FF])|\sو(?=ذكرني|ابحث|طقس|رسل|اعمل|احفظ|ترجم|قارن|افتح|لخص)/)
+      .map((x) => x.trim()).filter((x) => x.length > 2).slice(0, 4);
+    if (parts.length >= 2) {
+      const outs = [];
+      for (const part of parts) {
+        try {
+          const o = await runAgent(env, user, part, { fromTask: true, origin, slowMode });
+          outs.push(o.reply);
+        } catch { outs.push(`تعذر تنفيذ: ${part}`); }
+      }
+      return { reply: outs.map((o, i) => `${i + 1}. ${o}`).join('\n\n'), model: 'multi-step', cost: 0 };
+    }
+  }
+  // Browse like HoloTab/Instinct: search, open top result, summarize it.
+  if (!imageBase64 && /(ابحث|فتش|دور)/.test(prompt) && /(افتح|لخص|اقرأ|أول نتيجة|اول نتيجة)/.test(prompt)) {
+    const q = prompt.replace(/ابحث عن|ابحث|فتش عن|فتش|دور على|وافتح.*|افتح.*|ولخص.*|لخص.*/g, '').trim() || prompt;
+    const results = await webSearch(env, q).catch(() => []);
+    if (results.length) {
+      let pageText = '';
+      try { pageText = await fetchPageText(env, results[0].url); } catch {}
+      const out = await callModelRouted(env, 'general', [
+        { role: 'system', content: 'لخص بالعربية فقط، الجواب النهائي فقط بدون شرح خطوات وبدون إنجليزي. اذكر المصدر.' },
+        { role: 'user', content: `الموضوع: ${q}\nالمصدر: ${results[0].title} ${results[0].url}\nنص الصفحة:\n${pageText.slice(0, 5000) || results[0].snippet}` },
+      ], null).catch(() => null);
+      const reply = out && /[\u0600-\u06FF]/.test(out.reply) ? cleanReply(out.reply)
+        : `${results[0].title}\n${results[0].snippet}\n${results[0].url}`;
+      return { reply: `${reply}\n\nالمصدر: ${results[0].url}`, model: 'browse', cost: 0 };
+    }
+  }
+  // Yolias-style: find clients / analyze competitors with live search.
+  if (!imageBase64 && /(عملاء محتملين|ابحث عن عملاء|حلل المنافسين|تحليل المنافسين|منافسين)/.test(prompt)) {
+    const results = await webSearch(env, prompt).catch(() => []);
+    const src = results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join('\n\n') || '(ما في نتائج حية)';
+    const out = await callModelRouted(env, 'general', [
+      { role: 'system', content: 'حلل بالعربية فقط من المصادر الحية: المنافسون/العملاء، نقاط القوة والضعف، فرص عملية، خطوات تالية. لا تخترع أسماء أو أرقام غير موجودة. اذكر الروابط.' },
+      { role: 'user', content: `الطلب: ${prompt}\n\nنتائج حية:\n${src}` },
+    ], null).catch(() => null);
+    return { reply: out && /[\u0600-\u06FF]/.test(out.reply) ? cleanReply(out.reply) : src, model: 'market', cost: 0 };
+  }
+  // Cue-style specialist team: researcher -> writer -> reviewer.
+  if (!imageBase64 && /(فريق وكلاء|فريق متخصص|وكلاء متخصصين)/.test(prompt)) {
+    const topic = prompt.replace(/.*?(?:عن|في|لـ)\s*/, '').trim() || prompt;
+    const results = await webSearch(env, topic).catch(() => []);
+    const src = results.map((r) => `- ${r.title}: ${r.snippet} ${r.url}`).join('\n');
+    const draft = await callModelRouted(env, 'general', [
+      { role: 'system', content: 'إنت الباحث والكاتب في فريق. اكتب مسودة عربية منظمة من المصادر فقط، بدون اختراع.' },
+      { role: 'user', content: `الموضوع: ${topic}\nمصادر:\n${src}` },
+    ], null).catch(() => null);
+    if (draft) {
+      const review = await callModelRouted(env, 'general', [
+        { role: 'system', content: 'إنت المراجع. حسّن المسودة واختصرها بالعربية، صحح أي ادعاء بلا مصدر، وارجع النسخة النهائية فقط.' },
+        { role: 'user', content: draft.reply },
+      ], null).catch(() => null);
+      return { reply: `👥 فريق الوكلاء اشتغل: باحث بحث حيًا، كاتب كتب، مراجع راجع.\n\n${cleanReply((review || draft).reply)}`, model: 'team', cost: 0 };
+    }
+  }
+  // Form inspect (HoloTab): fetch page, list real form fields. Submitting
+  // needs the user's values + explicit confirm; never auto-submit blind.
+  const formUrl = prompt.match(/https?:\/\/[^\s)]+/);
+  if (!imageBase64 && formUrl && /(نموذج|فورم|form)/i.test(prompt)) {
+    try {
+      const page = await safeFetch(formUrl[0], { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TAKER-Agent/2.0)' } });
+      const fields = [...page.text.matchAll(/<(?:input|textarea|select)[^>]*(?:name|placeholder|id)=["']([^"']+)["'][^>]*>/gi)]
+        .map((x) => x[1]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 20);
+      return { reply: fields.length
+        ? `فتحت الصفحة ولقيت النموذج. الحقول: ${fields.join('، ')}.\nقول لي القيم وأنا أجهزها ليك، والإرسال النهائي بموافقتك الصريحة بس.`
+        : 'فتحت الصفحة وما لقيت نموذج ظاهر فيها. لو النموذج بيظهر بعد تسجيل دخول، سجل إنت أول.', model: 'form', cost: 0 };
+    } catch {
+      return { reply: 'تعذر فتح الصفحة دي هسي، جرب رابط تاني.', model: 'form', cost: 0 };
+    }
+  }
+
   // Extra-tool Arabic intents (weather/prayer/currency/translate/memory/
   // calendar/reminder/news/places) — direct tool reply, no model call.
   if (!imageBase64 && !(isGuest && /(تذكر|احفظ في الذاكرة|ذكرني|موعد|تقويم)/.test(prompt))) {
@@ -837,11 +1060,12 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
   }
 
   // Image generation: return image URL markdown (no model call).
-  const imgMatch = prompt.match(/(?:ارسم|رسم|ولّد صورة|ولد صورة|أنشئ صورة|انشئ صورة|اصنع صورة|generate (?:an )?image(?: of)?|draw)\s*:?\s*([\s\S]*)/i);
-  if (imgMatch && !imageBase64) {
-    const desc = (imgMatch[1] || prompt).trim() || prompt;
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(desc)}?width=1024&height=1024&nologo=true`;
-    return { reply: `![${desc.slice(0, 80)}](${url})\n\nدي صورتك: «${desc}»`, model: 'image', cost: user.byok_enc ? 0 : 1 };
+  const imgMatch = prompt.match(/(?:رسل|أرسل|ارسل|جيب|اعمل|اصنع|أنشئ|انشئ|ولّد|ولد)?\s*(?:لي\s+)?(?:صورة|صوره|image|picture)\s*(?:لـ|ل|عن|فيها)?\s*:?\s*([\s\S]*)/i)
+    || prompt.match(/(?:ارسم|رسم|draw|generate (?:an )?image(?: of)?)\s*:?\s*([\s\S]*)/i);
+  if (imgMatch && !imageBase64 && /(صورة|صوره|ارسم|image|picture|draw)/i.test(prompt)) {
+    const desc = ((imgMatch[1] || '').trim() || 'نجمة').replace(/^(لي|لينا)\s+/, '');
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(desc)}?width=1024&height=1024&nologo=true&seed=${Date.now() % 100000}`;
+    return { reply: `دي صورتك يا زول ✨ «${desc}»`, image_url: url, model: 'image', cost: user.byok_enc ? 0 : 1 };
   }
 
   // Manus-style build intents (registered users): generate a real file
@@ -887,10 +1111,10 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
       : '(ما لقيت نتائج بحث حية)';
     try {
       const out = await callModelRouted(env, slowMode ? 'general' : 'code', [
-        { role: 'system', content: 'اكتب الجواب النهائي فقط بالعربية، بدون شرح خطواتك وبدون أي كلام إنجليزي عن البحث. قارن بجدول عربي واضح: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
+        { role: 'system', content: 'اكتب الجواب النهائي فقط بالعربية، بدون شرح خطواتك وبدون أي كلام إنجليزي عن البحث. قارن بسطور عربية نظيفة بنقاط، بدون جدول وبدون نجوم: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
         { role: 'user', content: `طلب المقارنة: ${prompt}\n\nنتائج بحث حية:\n${srcText}` },
       ], null);
-      const cmp = String(out.content || out.reply || '').trim();
+      const cmp = cleanReply(String(out.content || out.reply || ''));
       const arRatio = (cmp.match(/[\u0600-\u06FF]/g) || []).length / Math.max(1, cmp.length);
       if (!cmp || arRatio < 0.25) throw new Error('reasoning leak');
       return { reply: cmp, model: out.model || 'compare', cost: user.byok_enc ? 0 : 1 };
@@ -925,10 +1149,30 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
     ...history.slice(-10).map((h) => ({ role: h.role, content: h.content })),
     { role: 'user', content: augmented },
   ];
-  const out = user.byok_enc && !imageBase64
+  let out = user.byok_enc && !imageBase64
     ? await callByok(env, user, messages)
     : await callModelRouted(env, slowMode && kind === 'code' ? 'general' : kind, messages, imageBase64);
-  return { ...out, cost };
+  // Leak guard: never show English planning/reasoning for an Arabic prompt.
+  const arPrompt = /[\u0600-\u06FF]/.test(prompt);
+  const arReply = ((String(out.reply).match(/[\u0600-\u06FF]/g) || []).length) / Math.max(1, String(out.reply).length);
+  if (arPrompt && (arReply < 0.15 || /^\s*(we need|i need|let me|i should|the user)/i.test(String(out.reply)))) {
+    const retry = await callModelRouted(env, 'general', [
+      { role: 'system', content: 'أجب بالعربية السودانية الخفيفة فقط، الجواب النهائي مباشرة بدون شرح خطوات وبدون أي إنجليزي.' },
+      { role: 'user', content: prompt },
+    ], null).catch(() => null);
+    if (retry && /[\u0600-\u06FF]/.test(retry.reply)) out = { ...retry, reply: cleanReply(retry.reply) };
+    else out = { ...out, reply: 'تمام يا زول، قول لي طلبك بصيغة مباشرة وأنا أنفذ ليك طوالي: صورة، بحث، طقس، تذكير، ربط حساب، أو مهمة متكررة.' };
+  }
+  return { ...out, reply: cleanReply(out.reply), cost };
+}
+
+async function runAgent(env, user, prompt, opts = {}) {
+  const out = await runAgentInner(env, user, prompt, opts);
+  if (out && typeof out.reply === 'string' && out.model !== 'files') {
+    out.reply = cleanReply(out.reply);
+    if (!out.reply) out.reply = 'تمام يا زول، قول لي طلبك وأنا أنفذ ليك طوالي.';
+  }
+  return out;
 }
 
 // ---------- cron (5 fields, Africa/Khartoum) ----------
@@ -1300,7 +1544,7 @@ async function handleTelegramChat(env, request) {
     try {
       const out = await runAgent(env, guest, prompt, { origin: 'https://agent.takerhost.eu.cc' });
       const remaining = 5 - usedGuest - 1;
-      return json({ ok: true, registered: false, model: out.model, reply:
+      return json({ ok: true, registered: false, model: out.model, image_url: out.image_url || null, reply:
         out.reply + `\n\n—\n🤖 TAKER AGT · باقي ليك ${remaining} رسالة تجريبية اليوم. التسجيل بالدعوة فقط — اطلب دعوتك: https://t.me/TAKERHOSTSupportbot?start=request_invite` });
     } catch {
       return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
@@ -1331,7 +1575,7 @@ async function handleTelegramChat(env, request) {
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
-  return json({ ok: true, registered: true, model: out.model, cards: out.cards || [], reply: out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))) });
+  return json({ ok: true, registered: true, model: out.model, image_url: out.image_url || null, cards: out.cards || [], reply: out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))) });
 }
 
 
@@ -3801,8 +4045,26 @@ async function handleOAuthCallback(env, service, url, origin) {
     return page('فشل الربط', `<h1 class="err">فشل الربط</h1><p>فشل تبادل رمز ${escHtml(p.name_ar)}: ${escHtml(e.message)}</p>`, 502);
   }
   const scopes = data.scope ? String(data.scope).split(/[ ,]+/).filter(Boolean) : p.defaultScopes;
+  let identity = null; let externalId = null;
+  try {
+    if (service === 'google') {
+      const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo',
+        { headers: { authorization: `Bearer ${data.access_token}` } });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.email && !isPlaceholderIdentity(d.email)) { identity = d.email; externalId = d.sub || null; }
+    } else if (service === 'github') {
+      const r = await fetch('https://api.github.com/user',
+        { headers: { authorization: `Bearer ${data.access_token}`, accept: 'application/vnd.github+json', 'user-agent': 'TAKER-AGT' } });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.login && !isPlaceholderIdentity(d.login)) {
+        identity = d.email && !isPlaceholderIdentity(d.email) ? `${d.login} (${d.email})` : d.login;
+        externalId = d.id ? String(d.id) : null;
+      }
+    }
+  } catch { /* connection still saved; identity read later on demand */ }
   const conn = await addConnection(env, {
     user_id: owner.id, type: 'oauth', service, scopes: JSON.stringify(scopes),
+    name: identity, external_id: externalId,
     masked_key: maskKey(data.access_token),
     encrypted: await byokEncrypt(env, {
       access_token: data.access_token, refresh_token: data.refresh_token || null,
