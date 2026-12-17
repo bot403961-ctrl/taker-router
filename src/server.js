@@ -322,10 +322,13 @@ code{word-break:break-all}</style></head><body><main><div class="card">${body}</
   function usageView(user) {
     const limit = store.planLimit(user.plan, user.role);
     const used = store.userUsageToday(user.id);
+    const remaining = Number.isFinite(limit) ? Math.max(0, limit - used) : null;
     return {
-      usage_today: used,
+      usage_today: used, used_week: used, period: 'week',
       limit: Number.isFinite(limit) ? limit : null,
-      remaining: Number.isFinite(limit) ? Math.max(0, limit - used) : null,
+      remaining,
+      warn: remaining !== null && remaining <= limit * 0.2 && remaining > 0,
+      at_cap: Number.isFinite(limit) && used >= limit,
     };
   }
   function mePayload(user) {
