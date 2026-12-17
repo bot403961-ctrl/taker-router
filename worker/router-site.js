@@ -55,7 +55,10 @@ const MODELS = {
   code: '@cf/qwen/qwen2.5-coder-32b-instruct',
   vision: '@cf/meta/llama-3.2-11b-vision-instruct',
 };
-const PLAN_LIMITS = { free: 10, starter: 50, 'starter-plus': 100, pro: 200 };
+// Pally-style model (TAKER order): free is almost unlimited with a generous
+// WEEKLY allowance that refills each week; warn near the cap; chat never
+// hard-stops at the cap (slower fallback model instead). Paid = higher cap.
+const PLAN_LIMITS = { free: 1000, starter: 3000, 'starter-plus': 6000, pro: 12000 };
 const CODE_COST = 3;
 const MAX_BODY_BYTES = 512 * 1024;
 const MAX_FILE_BYTES = 256 * 1024;
@@ -319,6 +322,16 @@ function khartoumParts(date = new Date()) {
   };
 }
 const khartoumDay = () => khartoumParts().day;
+// Weekly allowance key: Monday of the current Khartoum week.
+function khartoumWeekKey(date = new Date()) {
+  const d = new Date(date.getTime() + KHARTOUM_OFFSET_MS);
+  const dow = (d.getUTCDay() + 6) % 7; // Monday=0
+  d.setUTCDate(d.getUTCDate() - dow);
+  return 'week:' + d.toISOString().slice(0, 10);
+}
+const usageNotice = (view) => !view || view.unlimited ? ''
+  : view.at_cap ? '\n\n—\n⚠️ وصلت حد الاستخدام الأسبوعي، لكن المحادثة شغالة بنموذج أخف لحدي ما يتجدد الحد بداية الأسبوع. رقّي خطتك لحد أعلى.'
+  : view.warn ? `\n\n—\n⚠️ قربت من حد الاستخدام الأسبوعي (باقي ${view.remaining}). الحد بيتجدد بداية الأسبوع، والمحادثة ما بتقيف.` : '';
 
 // ---------- passwords (PBKDF2 via WebCrypto; scrypt unavailable in Workers) ----------
 async function hashPassword(password) {
@@ -384,26 +397,27 @@ const clientIp = (request) => request.headers.get('cf-connecting-ip') || 'unknow
 // ---------- usage / plan limits ----------
 async function usageToday(env, userId) {
   const row = await env.DB.prepare('SELECT cost FROM usage WHERE user_id=? AND day=?')
-    .bind(userId, khartoumDay()).first();
+    .bind(userId, khartoumWeekKey()).first();
   return row ? row.cost : 0;
 }
 function usageView(user, used, cost = 0) {
   const unlimited = isAdminRole(user);
   const limit = unlimited ? null : (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free);
+  const remaining = unlimited ? null : Math.max(0, limit - used);
   return {
-    day: khartoumDay(), today: used, limit,
-    remaining: unlimited ? null : Math.max(0, limit - used), cost, unlimited,
+    day: khartoumDay(), week: khartoumWeekKey(), period: 'week', today: used, used_week: used, limit,
+    remaining, cost, unlimited,
+    warn: !unlimited && remaining <= limit * 0.2 && remaining > 0,
+    at_cap: !unlimited && used >= limit,
   };
 }
 async function chargeUsage(env, user, cost) {
   if (cost <= 0 || isAdminRole(user)) return { ok: true, used: await usageToday(env, user.id) };
   const used = await usageToday(env, user.id);
-  const limit = PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free;
-  if (used + cost > limit) return { ok: false, used, limit };
   await env.DB.prepare(
     `INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
      ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`)
-    .bind(user.id, khartoumDay(), cost).run();
+    .bind(user.id, khartoumWeekKey(), cost).run();
   return { ok: true, used: used + cost };
 }
 
@@ -700,7 +714,7 @@ async function callModelRouted(env, kind, messages, imageBase64) {
 // Returns {reply, model, cost} or throws. One integrated agent: image /
 // search / fetch augmentation + Arabic task commands + D1 file commands;
 // otherwise model chat. BYOK users skip plan charging.
-async function runAgent(env, user, prompt, { imageBase64 = null, history = [], fromTask = false, origin = '' } = {}) {
+async function runAgent(env, user, prompt, { imageBase64 = null, history = [], fromTask = false, origin = '', slowMode = false } = {}) {
   const isGuest = !user || !user.id;
   const kind = classify(prompt, !!imageBase64);
   const cost = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
@@ -783,7 +797,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
         ? 'اكتب عرضًا تقديميًا كملف HTML واحد: شرائح منفصلة بأقسام، CSS داخلي، عربي RTL، فقط بدون شرح خارج الكود وبدون أسوار Markdown.'
         : 'اكتب تقريرًا منظمًا بالعربية بصيغة Markdown: عنوان، ملخص، أقسام، نتائج، توصيات. بدون اختراع أرقام؛ اذكر ما لا تعرفه.';
     try {
-      const out = await callModelRouted(env, isSite || isPres ? 'code' : 'general', [
+      const out = await callModelRouted(env, slowMode ? 'general' : (isSite || isPres ? 'code' : 'general'), [
         { role: 'system', content: sys },
         { role: 'user', content: `${kindAr}: ${topic}` },
       ], null);
@@ -809,7 +823,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
       ? results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join('\n\n')
       : '(ما لقيت نتائج بحث حية)';
     try {
-      const out = await callModelRouted(env, 'code', [
+      const out = await callModelRouted(env, slowMode ? 'general' : 'code', [
         { role: 'system', content: 'اكتب الجواب النهائي فقط بالعربية، بدون شرح خطواتك وبدون أي كلام إنجليزي عن البحث. قارن بجدول عربي واضح: الاسم، السعر إن وجد في المصادر، أهم المزايا، العيوب، والخلاصة. لا تخترع أسعارًا غير موجودة في المصادر، واذكر روابط المصادر.' },
         { role: 'user', content: `طلب المقارنة: ${prompt}\n\nنتائج بحث حية:\n${srcText}` },
       ], null);
@@ -850,7 +864,7 @@ async function runAgent(env, user, prompt, { imageBase64 = null, history = [], f
   ];
   const out = user.byok_enc && !imageBase64
     ? await callByok(env, user, messages)
-    : await callModelRouted(env, kind, messages, imageBase64);
+    : await callModelRouted(env, slowMode && kind === 'code' ? 'general' : kind, messages, imageBase64);
   return { ...out, cost };
 }
 
@@ -1003,10 +1017,8 @@ async function executeTask(env, task) {
     const kind = classify(task.prompt, false);
     const estimate = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
     const used = await usageToday(env, user.id);
-    if (!isAdminRole(user) && estimate > 0 && used + estimate > (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free)) {
-      throw new Error('خلص حد خطتك اليومي، المهمة ما اشتغلت');
-    }
-    const out = await runAgent(env, user, task.prompt, { fromTask: true });
+    const slowMode = !isAdminRole(user) && used >= (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free);
+    const out = await runAgent(env, user, task.prompt, { fromTask: true, slowMode });
     if (out.cost > 0) await chargeUsage(env, user, out.cost);
     await env.DB.prepare('UPDATE task_runs SET status=?,result=?,finished_at=? WHERE id=?')
       .bind('ok', out.reply.slice(0, 20000), nowIso(), runId).run();
@@ -1220,14 +1232,12 @@ async function handleTelegramChat(env, request) {
   const kind = classify(prompt, false);
   const estimate = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
   const usedBefore = await usageToday(env, user.id);
-  if (!isAdminRole(user) && estimate > 0 && usedBefore + estimate > (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free)) {
-    return json({ ok: true, registered: true, reply: 'خلص حد خطتك اليومي، جدد بكرة أو رقّي خطتك من الموقع: https://agent.takerhost.eu.cc' });
-  }
+  const slowMode = !isAdminRole(user) && usedBefore >= (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free);
   const hist = await env.DB.prepare(
     'SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 10').bind(user.id).all();
   let out;
   try {
-    out = await runAgent(env, user, prompt, { history: hist.results.reverse(), origin: 'https://agent.takerhost.eu.cc' });
+    out = await runAgent(env, user, prompt, { history: hist.results.reverse(), origin: 'https://agent.takerhost.eu.cc', slowMode });
   } catch {
     return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
   }
@@ -1235,7 +1245,7 @@ async function handleTelegramChat(env, request) {
     await env.DB.prepare(
       `INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
        ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`)
-      .bind(user.id, khartoumDay(), out.cost).run();
+      .bind(user.id, khartoumWeekKey(), out.cost).run();
   }
   await env.DB.batch([
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
@@ -1243,7 +1253,7 @@ async function handleTelegramChat(env, request) {
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
-  return json({ ok: true, registered: true, model: out.model, reply: out.reply });
+  return json({ ok: true, registered: true, model: out.model, reply: out.reply + usageNotice(usageView(user, usedBefore + (out.cost || 0))) });
 }
 
 async function handleMyInvites(env, request, user) {
@@ -1302,10 +1312,8 @@ async function handleV1Chat(env, request) {
   if (!prompt) return err('messages مطلوبة');
   const out = await runAgent(env, row, prompt, { origin: new URL(request.url).origin });
   if (out.cost > 0 && !isAdminRole(row)) {
-    const used = await usageToday(env, row.id);
-    if (used + out.cost > (PLAN_LIMITS[row.plan] ?? PLAN_LIMITS.free)) return err('خلص حد خطتك اليومي', 429);
     await env.DB.prepare(`INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
-      ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`).bind(row.id, khartoumDay(), out.cost).run();
+      ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`).bind(row.id, khartoumWeekKey(), out.cost).run();
   }
   await env.DB.prepare('UPDATE api_keys SET last_used_at=? WHERE key_hash=?').bind(nowIso(), await sha256Hex(key)).run();
   return json({ id: 'chatcmpl-' + randId(), object: 'chat.completion', model: out.model,
@@ -1380,14 +1388,12 @@ async function handleChat(env, request, user) {
   const kind = classify(prompt, !!imageBase64);
   const estimate = user.byok_enc ? 0 : (kind === 'code' ? CODE_COST : 1);
   const usedBefore = await usageToday(env, user.id);
-  if (!isAdminRole(user) && estimate > 0 && usedBefore + estimate > (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free)) {
-    return json({ error: 'خلص حد خطتك اليومي، جدد بكرة أو رقّي خطتك', usage: usageView(user, usedBefore) }, 429);
-  }
+  const slowMode = !isAdminRole(user) && usedBefore >= (PLAN_LIMITS[user.plan] ?? PLAN_LIMITS.free);
   const hist = await env.DB.prepare(
     'SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 10').bind(user.id).all();
   let out;
   try {
-    out = await runAgent(env, user, prompt, { imageBase64, history: hist.results.reverse(), origin: new URL(request.url).origin });
+    out = await runAgent(env, user, prompt, { imageBase64, history: hist.results.reverse(), origin: new URL(request.url).origin, slowMode });
   } catch {
     return err('تعذر توليد الرد الآن، حاول مرة أخرى', 502);
   }
@@ -1396,7 +1402,7 @@ async function handleChat(env, request, user) {
     await env.DB.prepare(
       `INSERT INTO usage (user_id,day,cost) VALUES (?,?,?)
        ON CONFLICT(user_id,day) DO UPDATE SET cost=cost+excluded.cost`)
-      .bind(user.id, khartoumDay(), out.cost).run();
+      .bind(user.id, khartoumWeekKey(), out.cost).run();
     used += out.cost;
   }
   await env.DB.batch([
@@ -1405,7 +1411,7 @@ async function handleChat(env, request, user) {
     env.DB.prepare('INSERT INTO conversations (user_id,role,content,model,created_at) VALUES (?,?,?,?,?)')
       .bind(user.id, 'assistant', out.reply.slice(0, 20000), out.model, nowIso()),
   ]);
-  return json({ reply: out.reply, model: out.model, usage: { ...usageView(user, used, out.cost), byok: !!user.byok_enc } });
+  return json({ reply: out.reply + usageNotice(usageView(user, used)), model: out.model, usage: { ...usageView(user, used, out.cost), byok: !!user.byok_enc } });
 }
 
 // ---------- tasks ----------
@@ -1802,7 +1808,7 @@ async function handleAdmin(env, request, parts) {
       `SELECT u.id,u.username,u.email,u.role,u.plan,u.suspended,u.byok_masked,u.created_at,
               COALESCE(us.cost,0) AS usage_today
        FROM users u LEFT JOIN usage us ON us.user_id=u.id AND us.day=?
-       ORDER BY u.id DESC LIMIT 200`).bind(khartoumDay()).all();
+       ORDER BY u.id DESC LIMIT 200`).bind(khartoumWeekKey()).all();
     return json({ users: rows.results.map((u) => ({ ...u, suspended: !!u.suspended, byok_configured: !!u.byok_masked })) });
   }
   if (parts[0] === 'users' && parts[2] === 'suspend' && method === 'POST') {
