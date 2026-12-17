@@ -16,11 +16,16 @@ test('classify: public 1-1 replies, groups/status/fromMe ignored', () => {
 test('quota: guest 5/day, registered plan limits, day rollover', () => {
   const state = { processed: [], usage: {}, lastReplyAt: {} };
   assert.equal(wa.quotaFor({ registered: false }), 5);
-  assert.equal(wa.quotaFor({ registered: true, plan: 'pro' }), 200);
+  assert.equal(wa.quotaFor({ registered: true, plan: 'pro' }), 12000);
   for (let i = 0; i < 5; i++) wa.charge(state, '249900000000', '2026-12-17');
   assert.equal(wa.checkQuota(state, '249900000000', { registered: false }, '2026-12-17').ok, false);
   assert.equal(wa.checkQuota(state, '249900000000', { registered: false }, '2026-12-18').ok, true);
   assert.equal(wa.checkQuota(state, '249900000000', { registered: true, plan: 'free' }, '2026-12-17').ok, true);
+  // registered at weekly cap: never hard-stops, warns instead
+  const st2 = { processed: [], usage: { '249922222222': { day: 'week:2026-12-14', count: 1000 } }, lastReplyAt: {} };
+  const q = wa.checkQuota(st2, '249922222222', { registered: true, plan: 'free' }, 'week:2026-12-14');
+  assert.equal(q.ok, true); assert.equal(q.atCap, true);
+  assert.match(wa.usageNotice(q), /المحادثة شغالة/);
 });
 
 test('handleMessage: guest gets reply + registration footer, duplicate ignored', async () => {
