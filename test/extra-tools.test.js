@@ -281,7 +281,7 @@ test('places, image hook, telegram, ocr/tts/stt honest key + success paths', asy
   const { tools } = make({ TELEGRAM_BOT_TOKEN: 'bot-token', OCR_API_KEY: 'k', GROQ_API_KEY: 'g' },
     async (url, opts) => {
       if (url.includes('nominatim')) {
-        assert.match(opts.headers['user-agent'], /TAKER-Router/);
+        assert.match(opts.headers['user-agent'], /TAKER-Agent/);
         return jsonRes([{ display_name: 'سوق أم درمان', type: 'marketplace', lat: '15.64', lon: '32.48', address: {} }]);
       }
       if (url.includes('api.telegram.org')) return jsonRes({ ok: true, result: { message_id: 7 } });

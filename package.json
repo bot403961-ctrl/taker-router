@@ -1,7 +1,7 @@
 {
   "name": "taker-router",
   "version": "1.0.0",
-  "description": "TAKER Router — one endpoint over many free AI models with auto-fallback, agent tools, cloud computer and recurring tasks. On-demand only.",
+  "description": "وكيل TAKER — one endpoint over many free AI models with auto-fallback, agent tools, cloud computer and recurring tasks. On-demand only.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

@@ -1,4 +1,4 @@
-// TAKER Router AI gateway — Cloudflare Worker with Workers AI binding.
+// وكيل TAKER AI gateway — Cloudflare Worker with Workers AI binding.
 // Why: the connected Cloudflare OAuth session cannot mint API tokens, so the
 // router reaches Workers AI through this Worker instead of a raw API token.
 // Auth: Authorization: Bearer <ROUTER_SHARED_SECRET> (Worker secret, never in code).

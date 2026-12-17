@@ -1,5 +1,5 @@
 {
-  "name": "TAKER Router — extra agent tools registry",
+  "name": "وكيل TAKER — extra agent tools registry",
   "note": "Generated from src/extra-tools.js EXTRA_TOOLS. status: live-no-key | key-gated | external. Keys come from env only.",
   "count": 32,
   "by_status": {
@@ -204,7 +204,7 @@
       "envKey": "OCR_API_KEY",
       "signup": "https://ocr.space/ocrapi/freekey",
       "free": "مفتاح مجاني من ocr.space",
-      "description_ar": "استخراج النص من صورة عبر ocr.space؛ بدون مفتاح يرجع خطأ صريح (أو استخدم نموذج الرؤية في الراوتر)"
+      "description_ar": "استخراج النص من صورة عبر ocr.space؛ بدون مفتاح يرجع خطأ صريح (أو استخدم نموذج الرؤية في الوكيل)"
     },
     {
       "id": "text_to_speech",

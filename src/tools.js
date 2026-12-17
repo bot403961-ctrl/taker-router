@@ -74,7 +74,7 @@ class Tools {
     for (let hop = 0; hop < 4; hop++) {
       const u = await assertPublicUrl(current);
       const res = await this.fetch(u, {
-        headers: { 'user-agent': 'TAKER-Router/1.0 (+https://takerhost.eu.cc)' },
+        headers: { 'user-agent': 'TAKER-Agent/1.0 (+https://takerhost.eu.cc)' },
         redirect: 'manual', signal: AbortSignal.timeout(30000),
       });
       if ([301, 302, 303, 307, 308].includes(res.status)) {

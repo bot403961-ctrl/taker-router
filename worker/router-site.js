@@ -1,4 +1,4 @@
-// TAKER Router — Phase 2 public site + API (single Cloudflare Worker).
+// وكيل TAKER — Phase 2 public site + API (single Cloudflare Worker).
 //
 // Serves: embedded SPA (injected at build time by scripts/build-worker.mjs),
 // JSON API backed by D1 (binding DB), models via Workers AI (binding AI),
@@ -464,7 +464,7 @@ function classify(prompt, hasImage) {
   return 'general';
 }
 
-const SYSTEM_PROMPT = 'أنت TAKER AI، مساعد ذكي داخل منصة TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط خدمات (اصنع لي رابط ربط GitHub). لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا.';
+const SYSTEM_PROMPT = 'أنت وكيل TAKER، وكيل ذكاء اصطناعي متكامل من TAKER. أجب بلغة المستخدم (العربية غالبًا)، بوضوح واختصار مفيد. لا تخترع معلومات؛ إن لم تعرف قل ذلك. عندك أدوات حقيقية بيطلبها المستخدم صراحة: طقس، مواقيت صلاة، تحويل عملات، ترجمة، أخبار، أماكن، ذاكرة (تذكر أن...)، مواعيد وتذكير، بحث ويب، قراءة رابط، توليد صورة، ملفات ومهام متكررة، وروابط ربط خدمات (اصنع لي رابط ربط GitHub). لو سألك عن قدرة من دي، قل ليه يقولها بصيغة مباشرة وحتتنفذ فورًا.';
 
 // ---------- model calls ----------
 async function callWorkersAI(env, kind, messages, imageBase64) {
@@ -512,7 +512,7 @@ function stripHtml(html) {
 }
 async function webSearchDDG(query) {
   const { text } = await safeFetch(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`,
-    { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TAKER-Router/2.0)' } }, { httpsOnly: true });
+    { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TAKER-Agent/2.0)' } }, { httpsOnly: true });
   const results = [];
   const re = /<a[^>]+href="([^"]+)"[^>]*class='result-link'[^>]*>([\s\S]*?)<\/a>[\s\S]*?<td class='result-snippet'>([\s\S]*?)<\/td>/g;
   let m;
@@ -577,7 +577,7 @@ async function fetchPageText(env, rawUrl) {
       }
     } catch { /* fall through */ }
   }
-  const page = await safeFetch(rawUrl, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TAKER-Router/2.0)' } });
+  const page = await safeFetch(rawUrl, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; TAKER-Agent/2.0)' } });
   return stripHtml(page.text).slice(0, 6000);
 }
 
@@ -1448,7 +1448,7 @@ async function handleAdmin(env, request, parts) {
 // MyMemory, DuckDuckGo Lite, Nominatim, Pollinations) or D1 (memory/calendar).
 // Key-gated tools read keys from env ONLY and fail with an honest Arabic
 // KEY_GATED error naming the missing env var — never a fake result.
-const TOOL_UA = 'TAKER-Router/2.0 (+https://takerhost.eu.cc)';
+const TOOL_UA = 'TAKER-Agent/2.0 (+https://takerhost.eu.cc)';
 const KEY_GATED = { // fallback if registry not embedded (unbuilt source)
   ocr_image: ['OCR_API_KEY', 'https://ocr.space/ocrapi/freekey', 'قراءة نص من صورة OCR'],
   speech_to_text: ['GROQ_API_KEY', 'https://console.groq.com/keys', 'تحويل الصوت لنص'],
@@ -2311,7 +2311,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L
 const SERVICE_CATALOG = {
   github: { name_ar: 'جيت هب', type: 'oauth', aliases: ['github', 'جيت هب', 'قيت هب', 'جيتهب'], note: 'تسجيل دخول OAuth بحساب GitHub — لا يحتاج مفتاحاً.' },
   google: { name_ar: 'جوجل', type: 'oauth', aliases: ['google', 'جوجل', 'قوقل', 'جيميل', 'gmail'], note: 'تسجيل دخول OAuth بحساب Google — لا يحتاج مفتاحاً.' },
-  openrouter: { name_ar: 'أوبن راوتر', type: 'api_key', aliases: ['openrouter', 'اوبن راوتر', 'أوبن راوتر'], note: 'أنشئ مفتاحاً مجانياً من openrouter.ai ثم الصقه في صفحة الربط.' },
+  openrouter: { name_ar: 'OpenRouter', type: 'api_key', aliases: ['openrouter', 'اوبن راوتر', 'أوبن راوتر'], note: 'أنشئ مفتاحاً مجانياً من openrouter.ai ثم الصقه في صفحة الربط.' },
   groq: { name_ar: 'جروك', type: 'api_key', aliases: ['groq', 'جروك', 'قروك'], note: 'أنشئ مفتاحاً مجانياً من console.groq.com ثم الصقه في صفحة الربط.' },
   tavily: { name_ar: 'تافيلي', type: 'api_key', aliases: ['tavily', 'تافيلي'], note: 'بحث ويب للذكاء الاصطناعي — أنشئ مفتاحاً من app.tavily.com ثم الصقه في صفحة الربط.' },
   firecrawl: { name_ar: 'فاير كرول', type: 'api_key', aliases: ['firecrawl', 'فاير كرول', 'فايركرول'], note: 'زحف واستخراج صفحات الويب — أنشئ مفتاحاً من firecrawl.dev ثم الصقه في صفحة الربط.' },
@@ -2319,7 +2319,7 @@ const SERVICE_CATALOG = {
   whatsapp: { name_ar: 'واتساب', type: 'channel', aliases: ['whatsapp', 'واتساب', 'وتساب'], note: 'ربط يدوي للمالك فقط من الأجهزة المرتبطة الرسمية — الأتمتة غير الرسمية تعرّض الرقم للحظر.' },
   webhook: { name_ar: 'ويبهوك', type: 'webhook', aliases: ['webhook', 'ويبهوك', 'ويب هوك'], note: 'رابط استقبال أحداث من أي خدمة خارجية، موقّع بـ HMAC-SHA256.' },
   mcp: { name_ar: 'MCP', type: 'mcp', aliases: ['mcp', 'ام سي بي', 'إم سي بي'], note: 'نقطة MCP خاصة بك تربطها بأدوات خارجية بتوكن خاص.' },
-  'custom-rest': { name_ar: 'خدمة REST مخصصة', type: 'rest', aliases: ['custom-rest', 'custom rest', 'rest', 'ريست', 'خدمة مخصصة', 'api مخصص'], note: 'عرّف أي خدمة REST برابطها ونقاطها وتتحول إلى أدوات يستدعيها الراوتر.' },
+  'custom-rest': { name_ar: 'خدمة REST مخصصة', type: 'rest', aliases: ['custom-rest', 'custom rest', 'rest', 'ريست', 'خدمة مخصصة', 'api مخصص'], note: 'عرّف أي خدمة REST برابطها ونقاطها وتتحول إلى أدوات يستدعيها الوكيل.' },
 };
 const OAUTH_PROVIDERS = {
   google: {
@@ -2327,7 +2327,7 @@ const OAUTH_PROVIDERS = {
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
     defaultScopes: ['openid', 'email', 'profile'],
-    setupStep: 'من Google Cloud Console افتح تطبيق OAuth وأضف رابط الرجوع (Authorized redirect URI) الخاص بالراوتر، ثم ضع GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في أسرار الـWorker.',
+    setupStep: 'من Google Cloud Console افتح تطبيق OAuth وأضف رابط الرجوع (Authorized redirect URI) الخاص بالوكيل، ثم ضع GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في أسرار الـWorker.',
     extraAuthParams: { access_type: 'offline', prompt: 'consent' },
   },
   github: {
@@ -2335,7 +2335,7 @@ const OAUTH_PROVIDERS = {
     authorizeUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
     defaultScopes: ['read:user', 'user:email'],
-    setupStep: 'من GitHub Settings ثم Developer settings ثم OAuth Apps حدّث Authorization callback URL ليشمل رابط رجوع الراوتر، ثم ضع GITHUB_CLIENT_ID وGITHUB_CLIENT_SECRET في أسرار الـWorker.',
+    setupStep: 'من GitHub Settings ثم Developer settings ثم OAuth Apps حدّث Authorization callback URL ليشمل رابط رجوع الوكيل، ثم ضع GITHUB_CLIENT_ID وGITHUB_CLIENT_SECRET في أسرار الـWorker.',
     extraAuthParams: {},
   },
 };
@@ -2526,7 +2526,7 @@ async function createMcpConn(env, user, origin) {
   return {
     id: conn.id, url, token, masked_key: conn.masked_key, // token shown ONCE
     manifest: {
-      name: 'TAKER Router MCP', version: VERSION, protocolVersion: '2025-03-26',
+      name: 'وكيل TAKER MCP', version: VERSION, protocolVersion: '2025-03-26',
       transport: 'streamable-http', url,
       auth: { type: 'bearer', header: 'Authorization: Bearer <token>' },
       capabilities: { tools: {} },
@@ -2748,7 +2748,7 @@ async function handleConnections(env, request, user, rest, origin) {
 function connectPageHtml(title, inner) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escHtml(title)} — TAKER Router</title>
+<title>${escHtml(title)} — وكيل TAKER</title>
 <style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;padding:24px}
 .card{max-width:480px;margin:40px auto;background:#131c2e;border:1px solid #24334d;border-radius:16px;padding:24px}
 h1{font-size:20px;margin:0 0 8px}p{color:#a9b8cc;line-height:1.7}
@@ -2970,7 +2970,7 @@ async function handleMcp(env, request) {
     return rpcOk({
       protocolVersion: body.params?.protocolVersion || '2025-03-26',
       capabilities: { tools: {} },
-      serverInfo: { name: 'TAKER Router MCP', version: VERSION },
+      serverInfo: { name: 'وكيل TAKER MCP', version: VERSION },
     });
   }
   if (body.method === 'ping') return rpcOk({});
@@ -3121,7 +3121,7 @@ async function handleStatus(env) {
   const providers = count([...PROVIDERS, ...BUILTIN_PROVIDERS]);
   const extraTools = count(EXTRA_TOOLS.map((t) => ({ ...t, envKey: t.envKey })));
   return json({
-    ok: true, service: 'taker-router', version: VERSION,
+    ok: true, service: 'taker-agent', version: VERSION,
     uptime_seconds: Math.floor((Date.now() - (FIRST_SEEN_MS || (FIRST_SEEN_MS = Date.now()))) / 1000),
     uptime_note_ar: 'تقريبي: من أول طلب وصل لنسخة الـWorker دي (كل isolate ليه عدّاده)',
     first_seen_at: new Date(FIRST_SEEN_MS).toISOString(),
@@ -3139,7 +3139,7 @@ function serveSpa() {
   // would require rewriting the SPA at build time). Everything else stays
   // tight: connect-src 'self' only (SPA fetches relative /api paths),
   // img-src https:/data: for generated image URLs, no frames/objects.
-  const html = SPA_HTML || '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>TAKER Router</title></head><body><h1>TAKER Router</h1><p>الواجهة لسه ما اتبنت في النسخة دي، لكن الـAPI شغال.</p></body></html>';
+  const html = SPA_HTML || '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>وكيل TAKER</title></head><body><h1>وكيل TAKER</h1><p>الواجهة لسه ما اتبنت في النسخة دي، لكن الـAPI شغال.</p></body></html>';
   return new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache',
@@ -3157,7 +3157,7 @@ export default {
       if (path === '/health') {
         let db = false;
         try { await ensureSchema(env); await env.DB.prepare('SELECT 1').first(); db = true; } catch { db = false; }
-        return json({ ok: true, service: 'taker-router', version: VERSION, db, time: nowIso() });
+        return json({ ok: true, service: 'taker-agent', version: VERSION, db, time: nowIso() });
       }
       if (path === '/status' && request.method === 'GET') return handleStatus(env);
       // Public connect / webhook / MCP / OAuth routes (not SPA, not /api).

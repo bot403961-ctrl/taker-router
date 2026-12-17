@@ -1,6 +1,6 @@
 'use strict';
 /**
- * TAKER Router — EXTRA agent tools (Pally-like completeness).
+ * وكيل TAKER — EXTRA agent tools (Pally-like completeness).
  * Self-contained, zero deps, Node >= 22. No secrets in code/logs:
  * every key comes from the `env` object passed to the constructor
  * (or a per-call BYOK token arg where noted).
@@ -19,7 +19,7 @@ const dns = require('node:dns');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
-const UA = 'TAKER-Router/1.0 (+https://takerhost.eu.cc)';
+const UA = 'TAKER-Agent/1.0 (+https://takerhost.eu.cc)';
 
 // ---------------------------------------------------------------- registry
 // status: 'live-no-key' | 'key-gated' | 'external'
@@ -44,7 +44,7 @@ const EXTRA_TOOLS = [
   T('reminder_create', 'إنشاء تذكير', 'Reminder Create', 'calendar', 'live-no-key', null, '', 'محلي، بدون مفتاح', 'تذكير مرة واحدة أو يومي/أسبوعي، يرجع مواصفة مهمة متكررة {cron,prompt}'),
   T('places_search', 'بحث الأماكن والخرائط', 'Places / Maps Search', 'maps', 'live-no-key', null, 'https://nominatim.org', 'مجاني بدون مفتاح (سياسة Nominatim: طلب/ثانية كحد أقصى)', 'بحث أماكن وعناوين عبر OpenStreetMap Nominatim'),
   T('image_edit_hook', 'توليد/تعديل صورة بالوصف', 'Image Generate/Edit by Prompt', 'image-edit', 'live-no-key', null, 'https://pollinations.ai', 'مجاني بدون مفتاح؛ التكبير Upscale خارجي بمفتاح', 'رابط صورة Pollinations من وصف + بذرة؛ التعديل بالوصف فقط والتكبير يحتاج خدمة خارجية'),
-  T('ocr_image', 'قراءة نص من صورة OCR', 'OCR', 'ocr', 'key-gated', 'OCR_API_KEY', 'https://ocr.space/ocrapi/freekey', 'مفتاح مجاني من ocr.space', 'استخراج النص من صورة عبر ocr.space؛ بدون مفتاح يرجع خطأ صريح (أو استخدم نموذج الرؤية في الراوتر)'),
+  T('ocr_image', 'قراءة نص من صورة OCR', 'OCR', 'ocr', 'key-gated', 'OCR_API_KEY', 'https://ocr.space/ocrapi/freekey', 'مفتاح مجاني من ocr.space', 'استخراج النص من صورة عبر ocr.space؛ بدون مفتاح يرجع خطأ صريح (أو استخدم نموذج الرؤية في الوكيل)'),
   T('text_to_speech', 'تحويل النص لصوت', 'Text to Speech', 'voice-tts', 'live-no-key', null, 'https://pollinations.ai', 'تجريبي مجاني بدون مفتاح؛ بديل بمفتاح: ElevenLabs', 'نطق النص عبر Pollinations audio مع التحقق من نوع المحتوى؛ إن فشل يرجع خطأ صريح لا صوت وهمي'),
   T('speech_to_text', 'تحويل الصوت لنص', 'Speech to Text', 'voice-stt', 'key-gated', 'GROQ_API_KEY', 'https://console.groq.com/keys', 'مفتاح Groq المجاني (Whisper)', 'تفريغ صوت base64 عبر Groq Whisper المتوافق مع OpenAI'),
   T('video_transcription', 'تفريغ فيديو', 'Video Transcription', 'video-transcription', 'key-gated', 'GROQ_API_KEY', 'https://console.groq.com/keys', 'مفتاح Groq المجاني (Whisper)', 'تفريغ صوت/فيديو مرسل base64 عبر Groq Whisper؛ الفيديو الطويل يحتاج استخراج صوته أولاً في الكمبيوتر السحابي'),
@@ -566,7 +566,7 @@ class ExtraTools {
     const key = this.env.OCR_API_KEY;
     if (!key) {
       const e = keyError('OCR_API_KEY', 'https://ocr.space/ocrapi/freekey', 'OCR');
-      e.message += ' — أو استخدم نموذج رؤية من الراوتر لقراءة الصورة';
+      e.message += ' — أو استخدم نموذج رؤية من الوكيل لقراءة الصورة';
       throw e;
     }
     if (!args.imageUrl && !args.imageBase64) throw new Error('محتاج imageUrl أو imageBase64');
@@ -806,7 +806,7 @@ function mcpServerManifest() {
   return {
     name: 'taker-router-extra-tools', version: '1.0.0',
     protocol: 'mcp-style-jsonrpc', transport: 'http',
-    description_ar: 'أدوات TAKER Router الإضافية بصيغة MCP: tools/list و tools/call عبر JSON-RPC 2.0',
+    description_ar: 'أدوات وكيل TAKER الإضافية بصيغة MCP: tools/list و tools/call عبر JSON-RPC 2.0',
     methods: ['tools/list', 'tools/call'],
     tools: extra.definitions().map((d) => ({
       name: d.function.name, description: d.function.description,

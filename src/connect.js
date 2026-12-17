@@ -1,6 +1,6 @@
 'use strict';
 /**
- * connect.js — Universal CONNECT-LINK system for TAKER Router.
+ * connect.js — Universal CONNECT-LINK system for وكيل TAKER.
  *
  * One self-contained module (Node >= 22, zero dependencies) that lets a user
  * connect ANY external service to their router account through a short,
@@ -55,15 +55,15 @@ const SERVICE_CATALOG = {
   github: {
     name_ar: 'جيت هب', type: 'oauth',
     aliases: ['github', 'جيت هب', 'قيت هب', 'جيتهب'],
-    note: 'تسجيل دخول OAuth بحساب GitHub — لا يحتاج مفتاحاً. تطبيق OAuth موجود في TAKER HOST؛ أضف رابط الرجوع (redirect URI) الخاص بالراوتر في إعدادات التطبيق.',
+    note: 'تسجيل دخول OAuth بحساب GitHub — لا يحتاج مفتاحاً. تطبيق OAuth موجود في TAKER HOST؛ أضف رابط الرجوع (redirect URI) الخاص بالوكيل في إعدادات التطبيق.',
   },
   google: {
     name_ar: 'جوجل', type: 'oauth',
     aliases: ['google', 'جوجل', 'قوقل', 'جيميل', 'gmail'],
-    note: 'تسجيل دخول OAuth بحساب Google — لا يحتاج مفتاحاً. تطبيق OAuth موجود في TAKER HOST؛ أضف رابط الرجوع (redirect URI) الخاص بالراوتر في Google Cloud Console.',
+    note: 'تسجيل دخول OAuth بحساب Google — لا يحتاج مفتاحاً. تطبيق OAuth موجود في TAKER HOST؛ أضف رابط الرجوع (redirect URI) الخاص بالوكيل في Google Cloud Console.',
   },
   openrouter: {
-    name_ar: 'أوبن راوتر', type: 'api_key',
+    name_ar: 'OpenRouter', type: 'api_key',
     aliases: ['openrouter', 'اوبن راوتر', 'أوبن راوتر'],
     note: 'أنشئ مفتاحاً مجانياً من openrouter.ai ثم الصقه في صفحة الربط.',
   },
@@ -105,7 +105,7 @@ const SERVICE_CATALOG = {
   'custom-rest': {
     name_ar: 'خدمة REST مخصصة', type: 'rest',
     aliases: ['custom-rest', 'custom rest', 'rest', 'ريست', 'خدمة مخصصة', 'api مخصص'],
-    note: 'عرّف أي خدمة REST برابطها ونقاطها وتتحول إلى أدوات يستدعيها الراوتر.',
+    note: 'عرّف أي خدمة REST برابطها ونقاطها وتتحول إلى أدوات يستدعيها الوكيل.',
   },
 };
 
@@ -117,7 +117,7 @@ const OAUTH_PROVIDERS = {
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
     defaultScopes: ['openid', 'email', 'profile'],
-    setupStep: 'من Google Cloud Console افتح تطبيق OAuth الموجود لـ TAKER HOST وأضف رابط الرجوع (Authorized redirect URI) الخاص بالراوتر، ثم ضع GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في بيئة الراوتر.',
+    setupStep: 'من Google Cloud Console افتح تطبيق OAuth الموجود لـ TAKER HOST وأضف رابط الرجوع (Authorized redirect URI) الخاص بالوكيل، ثم ضع GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في بيئة الوكيل.',
     extraAuthParams: { access_type: 'offline', prompt: 'consent' },
   },
   github: {
@@ -127,7 +127,7 @@ const OAUTH_PROVIDERS = {
     authorizeUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
     defaultScopes: ['read:user', 'user:email'],
-    setupStep: 'من GitHub Settings ثم Developer settings ثم OAuth Apps افتح تطبيق TAKER HOST وحدّث Authorization callback URL ليشمل رابط رجوع الراوتر، ثم ضع GITHUB_CLIENT_ID وGITHUB_CLIENT_SECRET في بيئة الراوتر.',
+    setupStep: 'من GitHub Settings ثم Developer settings ثم OAuth Apps افتح تطبيق TAKER HOST وحدّث Authorization callback URL ليشمل رابط رجوع الوكيل، ثم ضع GITHUB_CLIENT_ID وGITHUB_CLIENT_SECRET في بيئة الوكيل.',
     extraAuthParams: {},
   },
 };
@@ -557,7 +557,7 @@ class ConnectSystem {
     if (secret && !this.env[p.clientSecretEnv]) missing.push(p.clientSecretEnv);
     if (missing.length) {
       throw new Error(
-        `ربط ${p.name_ar} غير مفعّل بعد: ناقص ${missing.join(' و ')} في بيئة الراوتر. ` +
+        `ربط ${p.name_ar} غير مفعّل بعد: ناقص ${missing.join(' و ')} في بيئة الوكيل. ` +
         `خطوة الإعداد: ${p.setupStep}`);
     }
     return p;
@@ -700,7 +700,7 @@ class ConnectSystem {
     return {
       id: conn.id, url, token, // token shown ONCE, to the owner
       manifest: {
-        name: 'TAKER Router MCP',
+        name: 'وكيل TAKER MCP',
         version: '1.0.0',
         protocolVersion: '2025-03-26',
         transport: 'streamable-http',
@@ -708,7 +708,7 @@ class ConnectSystem {
         auth: { type: 'bearer', header: 'Authorization: Bearer <token>' },
         capabilities: { tools: {} },
         tools: [
-          { name: 'chat', description: 'إرسال رسالة إلى راوتر TAKER والحصول على رد النموذج' },
+          { name: 'chat', description: 'إرسال رسالة إلى وكيل TAKER والحصول على رد النموذج' },
           { name: 'list_connections', description: 'عرض خدمات المستخدم المرتبطة (مقنّعة)' },
           { name: 'call_rest_tool', description: 'استدعاء نقطة من موصّل REST عرّفه المستخدم' },
         ],
@@ -749,7 +749,7 @@ class ConnectSystem {
     if (channel === 'telegram') {
       const username = this.env.TELEGRAM_BOT_USERNAME;
       if (!username) {
-        throw new Error('ربط تيليجرام غير مفعّل: ضع TELEGRAM_BOT_USERNAME في بيئة الراوتر (اسم مستخدم البوت بدون @).');
+        throw new Error('ربط تيليجرام غير مفعّل: ضع TELEGRAM_BOT_USERNAME في بيئة الوكيل (اسم مستخدم البوت بدون @).');
       }
       const link = this.createLink({ userId, type: 'channel', service: 'telegram', ttlMinutes: 15 });
       return {

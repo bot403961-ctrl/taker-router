@@ -1,6 +1,6 @@
-TAKER Router — one endpoint over many free AI models with auto-fallback and tools
+وكيل TAKER — one endpoint over many free AI models with auto-fallback and tools
 
-# TAKER Router — راوتر الذكاء الاصطناعي المجاني + وكيل بكمبيوتر سحابي
+# وكيل TAKER — وكيل الذكاء الاصطناعي المجاني + وكيل بكمبيوتر سحابي
 
 نظام كامل: بوابة واحدة (OpenAI-compatible) وراها كل مزودي وأدوات الذكاء الاصطناعي
 المجانية المستخرجة من free-for.dev (41 خدمة) + مزودي TAKER الحاليين
@@ -12,12 +12,12 @@ TAKER Router — one endpoint over many free AI models with auto-fallback and to
   `taker-router-ai`) بـAI binding ومفتاح مشترك في `.env` (`TAKER_ROUTER_AI_KEY`) —
   بدون API token وبدون نسخ مفاتيح يدويًا. النماذج: Qwen2.5 Coder 32B للبرمجة،
   GPT-OSS 120B للعام، Llama 3.2 11B vision للصور.
-- التشغيل: `./start.sh` (الراوتر على `PORT`، افتراضي 8787) و`./start-wa-loop.sh`
+- التشغيل: `./start.sh` (الوكيل على `PORT`، افتراضي 8787) و`./start-wa-loop.sh`
   (حلقة واتساب). اللوجات والـPID في `logs/`، والبيانات في `data/` و`computer/` —
   كلها خارج Git.
 - واتساب (تجربة المالك): البوت بيرد في محادثة نفسو («مراسلة نفسك») على **أي رسالة**
   بدون بادئة «بوت:» (البادئة القديمة لسه مقبولة وبتتشال). حماية الحلقة: ردودو بتبدأ
-  بـ«🤖 TAKER Router:» وبيتجاهل أي رسالة بادئة بيها، وكل رسالة بتتعالج مرة واحدة
+  بـ«🤖 وكيل TAKER:» وبيتجاهل أي رسالة بادئة بيها، وكل رسالة بتتعالج مرة واحدة
   بس بالـid (حالة محفوظة). ما بيقرأ ولا بيرد على محادثات الزبائن أبدًا.
 
 ## القاعدة الأساسية: بيشتغل حسب الطلب فقط
@@ -30,7 +30,7 @@ TAKER Router — one endpoint over many free AI models with auto-fallback and to
 - عمليات الكمبيوتر السحابي بتشتغل بس بطلب المستخدم أو مهمة هو جدولها.
 
 ## خطة الإطلاق (بأمر TAKER)
-1. **المرحلة 1 (البناء ده):** بوت خاص بـTAKER — راوتر + كل المزودين/الأدوات + كمبيوتر سحابي +
+1. **المرحلة 1 (البناء ده):** بوت خاص بـTAKER — وكيل + كل المزودين/الأدوات + كمبيوتر سحابي +
    حسب الطلب + مهام متكررة، جاهز يتوصل ببوت واتساب بتاعو. دخول للمالك فقط.
 2. **المرحلة 2 (الباك-إند جاهز 2026-12-17):** تسجيل عام + لوحة مستخدم + أدمن
    (تحت). الواجهة في `public/`، والنشر/الإعلان قرار منفصل.
@@ -55,7 +55,7 @@ npm test               # 76 اختبار (مرحلة 1 + مرحلة 2 + أدوا
   Google AI Studio أو Cloudflare (عندو حساب أصلًا). بدون مفتاح، الخطأ بيرجع بالعربي
   مع قائمة المفاتيح الناقصة وروابط التسجيل.
 
-## الراوتر
+## الوكيل
 - `POST /v1/chat/completions` بصيغة OpenAI، `GET /v1/models`، `GET /v1/providers`، `GET /health`.
 - `model: "auto"` بيصنف المهمة (برمجة/عام/رؤية) وبيختار النموذج الأنسب،
   و`auto-code` / `auto-general` / `auto-vision` صريحة، أو `provider/model` مباشرة.
@@ -164,7 +164,7 @@ img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; form-ac
 
 ### لوحة المستخدم (جلسة مطلوبة، عزل كامل لكل مستخدم)
 - `POST /api/chat` {prompt}: أوامر مهام بالعربي بتتنفذ مباشرة، وغيرها وكيل
-  `user_request` بهوية المستخدم الحقيقية (حد الخطة + BYOK بينفرضوا في الراوتر).
+  `user_request` بهوية المستخدم الحقيقية (حد الخطة + BYOK بينفرضوا في الوكيل).
   الموقوف مرفوض 403، وخلاص الحد 429 `plan_limit`. `GET /api/chat/history`.
 - مهام: `GET/POST /api/tasks` (cron+prompt أو phrase عربي)،
   `POST /api/tasks/:id/pause|resume|run`، `DELETE /api/tasks/:id`،
@@ -194,7 +194,7 @@ img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; form-ac
   (حاسبات/مراقبة) بطبيعتها ما مزودي تشغيل.
 
 ## الأمان
-- مفتاح API للراوتر ذاتو (`ROUTER_API_KEY`)؛ بدونو، localhost بس.
+- مفتاح API للوكيل ذاتو (`ROUTER_API_KEY`)؛ بدونو، localhost بس.
 - الأسرار من البيئة فقط، ما بتتسجل، وبتتخفي من الأخطاء (redaction).
 - SSRF guard على fetch_url (IP خاص/metadata/تحويلات)، حد حجم/معدل طلبات،
   ترمنال محبوس ببيئة نظيفة وقائمة ممنوعات.
@@ -203,20 +203,20 @@ img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; form-ac
 | الخدمة | النوع | الحالة | متغير البيئة | التسجيل | الحد المجاني |
 |---|---|---|---|---|---|
 | Google AI Studio | مزود نماذج | محتاج مفتاح | `GOOGLE_AI_API_KEY` | https://aistudio.google.com/ | Gemini Flash 5 req/min, 20/day; Gemma 30/min, 14.4k/day (per source) |
-| OpenRouter | بوابة راوتر | محتاج مفتاح | `OPENROUTER_API_KEY` | https://openrouter.ai/models?q=free | Free models (DeepSeek R1/V3, Llama, Moonshot) with rate limits |
+| OpenRouter | بوابة وكيل | محتاج مفتاح | `OPENROUTER_API_KEY` | https://openrouter.ai/models?q=free | Free models (DeepSeek R1/V3, Llama, Moonshot) with rate limits |
 | Gonka Broker | مزود نماذج | محتاج مفتاح | `GONKA_API_KEY` + `GONKA_BASE_URL` | https://gonkabroker.com/ | 1M+ free tokens/month, OpenAI-compatible |
-| onomeo | بوابة راوتر | محتاج مفتاح | `ONOMEO_API_KEY` + `ONOMEO_BASE_URL` | https://onomeo.com/ | 35 free models, 60 req/5h; Claude/GPT via daily credits; open beta |
+| onomeo | بوابة وكيل | محتاج مفتاح | `ONOMEO_API_KEY` + `ONOMEO_BASE_URL` | https://onomeo.com/ | 35 free models, 60 req/5h; Claude/GPT via daily credits; open beta |
 | Mediaworkbench.ai | مزود نماذج | محتاج مفتاح | `MEDIAWORKBENCH_API_KEY` + `MEDIAWORKBENCH_BASE_URL` | https://mediaworkbench.ai | 100,000 free words (Azure OpenAI, DeepSeek, Gemini) |
 | Lumenfall.ai | أداة وكيل | محتاج مفتاح | `LUMENFALL_API_KEY` + `LUMENFALL_BASE_URL` | https://lumenfall.ai/ | FLUX.1 schnell free forever, unlimited for registered users |
 | Pollinations.AI | أداة وكيل | شغال بدون مفتاح | — | https://pollinations.ai/ | Free image API, no signup/API key |
 | Hugging Face | مزود نماذج | محتاج مفتاح | `HUGGINGFACE_API_KEY` | https://huggingface.co | Free up to 30k input chars/mo per source (inference credits vary) |
 | Azure Cognitive Services | أداة وكيل | محتاج مفتاح | `AZURE_COGNITIVE_KEY` + `AZURE_COGNITIVE_ENDPOINT` | https://azure.microsoft.com/services/cognitive-services/ | Free tier, limited transactions (vision/translator/face/bots) |
-| Portkey | بوابة راوتر | محتاج مفتاح | `PORTKEY_API_KEY` | https://portkey.ai/ | 10,000 requests/month gateway + observability |
-| Respan | بوابة راوتر | محتاج مفتاح | `RESPAN_API_KEY` + `RESPAN_BASE_URL` | https://www.respan.ai/ | Gateway one format for 200+ models; 100k logs/month |
-| Future AGI | بوابة راوتر | محتاج مفتاح | `FUTURE_AGI_API_KEY` + `FUTURE_AGI_BASE_URL` | https://futureagi.com | 100K AI-gateway requests/month + eval/observability |
-| Weflayr | بوابة راوتر | محتاج مفتاح | `WEFLAYR_API_KEY` + `WEFLAYR_BASE_URL` | https://weflayr.com/ | OpenAI-compatible gateway free with own provider keys (BYOK) |
-| App AI Gateway | بوابة راوتر | موثّق فقط | `APP_AI_GATEWAY_KEY` | https://appaigateway.com/ | 1,000 requests/month, iOS apps only (App Attest) |
-| Cohesivity | بوابة راوتر | محتاج مفتاح | `COHESIVITY_API_KEY` + `COHESIVITY_BASE_URL` | https://cohesivity.ai | $5/month AI+search credits, agent backend (hosting/db/storage/LLMs) |
+| Portkey | بوابة وكيل | محتاج مفتاح | `PORTKEY_API_KEY` | https://portkey.ai/ | 10,000 requests/month gateway + observability |
+| Respan | بوابة وكيل | محتاج مفتاح | `RESPAN_API_KEY` + `RESPAN_BASE_URL` | https://www.respan.ai/ | Gateway one format for 200+ models; 100k logs/month |
+| Future AGI | بوابة وكيل | محتاج مفتاح | `FUTURE_AGI_API_KEY` + `FUTURE_AGI_BASE_URL` | https://futureagi.com | 100K AI-gateway requests/month + eval/observability |
+| Weflayr | بوابة وكيل | محتاج مفتاح | `WEFLAYR_API_KEY` + `WEFLAYR_BASE_URL` | https://weflayr.com/ | OpenAI-compatible gateway free with own provider keys (BYOK) |
+| App AI Gateway | بوابة وكيل | موثّق فقط | `APP_AI_GATEWAY_KEY` | https://appaigateway.com/ | 1,000 requests/month, iOS apps only (App Attest) |
+| Cohesivity | بوابة وكيل | محتاج مفتاح | `COHESIVITY_API_KEY` + `COHESIVITY_BASE_URL` | https://cohesivity.ai | $5/month AI+search credits, agent backend (hosting/db/storage/LLMs) |
 | Arize AX | مراقبة/تقييم | خطاف مراقبة | `ARIZE_API_KEY` | https://arize.com/ | 25k spans + 1GB/month |
 | Braintrust | مراقبة/تقييم | خطاف مراقبة | `BRAINTRUST_API_KEY` | https://www.braintrustdata.com/ | 1,000 private eval rows/week |
 | Clair | أداة وكيل | موثّق فقط | — | https://askclair.ai/ | Free for students |
@@ -314,7 +314,7 @@ AES-256-GCM وما بتظهر إلا مقنّعة؛ سر الويبهوك وتو
   `scripts/status.sh` بيطبع الـPIDs و`/health` و`/status` وعمر النبضة.
 
 ## English summary
-TAKER Router v1: OpenAI-compatible endpoint over all 41 free-for.dev AI services
+وكيل TAKER v1: OpenAI-compatible endpoint over all 41 free-for.dev AI services
 (registry-driven adapters, auto-fallback, daily quotas) plus Cloudflare/Groq/DeepSeek;
 agent with tools (search, fetch, images, shell, code, files, processes), a persistent
 jailed cloud computer, Arabic natural-language recurring tasks, on-demand-only guard,

@@ -2,7 +2,7 @@
   "providers": [
     {
       "id": "taker-router-ai",
-      "name": "TAKER Router AI (Cloudflare Workers AI via own Worker)",
+      "name": "وكيل TAKER AI (Cloudflare Workers AI via own Worker)",
       "category": "model",
       "status": "key-gated",
       "extra": true,
@@ -685,7 +685,7 @@
     },
     {
       "id": "taker-uppcoder-router",
-      "name": "TAKER Router (Uppcoder, his existing bot)",
+      "name": "وكيل TAKER (Uppcoder, his existing bot)",
       "category": "gateway",
       "status": "key-gated",
       "envKey": "UPPCODER_ROUTER_KEY",

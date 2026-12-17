@@ -1,11 +1,11 @@
 'use strict';
-// TAKER Router <-> WhatsApp self-chat loop (Phase 1, owner only).
+// وكيل TAKER <-> WhatsApp self-chat loop (Phase 1, owner only).
 // Reads ONLY the bridge's self-messages.json (his own «مراسلة نفسك» chat).
 // Answers ANY self-chat message he sends (no «بوت:» prefix needed; the old
 // prefix is still accepted and stripped). Loop safety: replies go through
 // the bridge send-to-self path (destination forced in the bridge to his own
-// account) and start with «🤖 TAKER Router:» — any captured message starting
-// with 🤖 or «TAKER Router:» is ignored, and every message id is processed
+// account) and start with «🤖 وكيل TAKER:» — any captured message starting
+// with 🤖 or «وكيل TAKER:» is ignored, and every message id is processed
 // at most once (persisted state; first run marks history as processed).
 // Customer chats are never read or answered here.
 const fs = require('node:fs');
@@ -30,7 +30,7 @@ function writeHeartbeat() {
   } catch { /* heartbeat must never break the loop */ }
 }
 const DRYRUN = process.env.WA_LOOP_DRYRUN === '1';
-const REPLY_PREFIX = '🤖 TAKER Router:\n';
+const REPLY_PREFIX = '🤖 وكيل TAKER:\n';
 const TRIGGERS = [/^\s*بوت\s*[:：]\s*/, /^\s*bot\s*:\s*/i, /^\s*\/bot\s+/i];
 
 function loadEnv() {
@@ -65,7 +65,7 @@ function promptFrom(text) {
   if (!t) return null;
   // The bot's own replies (captured back into self-messages.json) start
   // with the reply prefix — never answer them, or the loop self-triggers.
-  if (t.startsWith('🤖') || /^TAKER Router\s*:/i.test(t)) return null;
+  if (t.startsWith('🤖') || /^(وكيل TAKER|TAKER Router)\s*:/i.test(t)) return null;
   for (const re of TRIGGERS) if (re.test(t)) return t.replace(re, '').trim() || null;
   return t;
 }

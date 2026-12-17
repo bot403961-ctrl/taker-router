@@ -14,7 +14,7 @@ class Tracer {
   }
   async trace(event) {
     if (!this.enabled) return { skipped: true };
-    const payload = { service: 'taker-router', at: new Date().toISOString(), ...event };
+    const payload = { service: 'taker-agent', at: new Date().toISOString(), ...event };
     const jobs = [];
     if (this.env.TRACE_WEBHOOK_URL) {
       jobs.push(this.fetch(this.env.TRACE_WEBHOOK_URL, {

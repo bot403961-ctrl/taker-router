@@ -168,7 +168,7 @@ function createApp({ env = process.env, fetchImpl = fetch, dbFile, computerRoot,
   function connectPageHtml({ title, body }) {
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071426"><title>${escHtml(title)} — TAKER Router</title>
+<meta name="theme-color" content="#071426"><title>${escHtml(title)} — وكيل TAKER</title>
 <style>body{margin:0;background:#071426;color:#eef6ff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
 main{max-width:480px;margin:40px auto;padding:0 16px}.card{background:#0d2442;border:1px solid #1c3d63;border-radius:18px;padding:26px}
 h1{font-size:23px;margin:0 0 8px}.muted{color:#a9c0d8;font-size:14px}.chip{display:inline-block;border:1px solid #1c3d63;border-radius:999px;padding:3px 11px;font-size:13px;color:#a5f3fc;margin:2px}
@@ -177,7 +177,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7p
 .err{background:rgba(251,113,133,.12);border:1px solid #5b2436;color:#fecdd3;border-radius:11px;padding:10px 13px;font-size:14px;display:none;margin-top:14px}
 .ok{background:rgba(52,211,153,.12);border:1px solid #14532d;color:#bbf7d0;border-radius:11px;padding:10px 13px;font-size:14px;display:none;margin-top:14px}
 code{word-break:break-all}</style></head><body><main><div class="card">${body}</div>
-<p class="muted" style="text-align:center">TAKER Router — رابط ربط آمن، لا تشاركه مع أي شخص.</p></main></body></html>`;
+<p class="muted" style="text-align:center">وكيل TAKER — رابط ربط آمن، لا تشاركه مع أي شخص.</p></main></body></html>`;
   }
   function sendHtml(res, status, html) {
     res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS, 'cache-control': 'no-store' });
@@ -197,7 +197,7 @@ code{word-break:break-all}</style></head><body><main><div class="card">${body}</
       if (Number.isFinite(ts)) heartbeatAge = Math.max(0, Math.round((Date.now() - ts) / 1000));
     } catch { /* no heartbeat file yet */ }
     return {
-      ok: dbOk && computerOk, service: 'taker-router', version: '1.0.0',
+      ok: dbOk && computerOk, service: 'taker-agent', version: '1.0.0',
       uptime_seconds: Math.round((Date.now() - startedAt) / 1000),
       started_at: new Date(startedAt).toISOString(),
       providers: { ready: provs.filter((p) => p.ready).length, total: provs.length },
@@ -962,13 +962,13 @@ code{word-break:break-all}</style></head><body><main><div class="card">${body}</
         return send(res, 200, { jsonrpc: '2.0', id: rpcId, result: {
           protocolVersion: params.protocolVersion || '2025-03-26',
           capabilities: { tools: {} },
-          serverInfo: { name: 'TAKER Router MCP', version: '1.0.0' },
+          serverInfo: { name: 'وكيل TAKER MCP', version: '1.0.0' },
         } });
       }
       if (method === 'ping') return send(res, 200, { jsonrpc: '2.0', id: rpcId, result: {} });
       if (method === 'tools/list') {
         const list = [
-          { name: 'chat', description: 'إرسال رسالة لوكيل TAKER Router والحصول على الرد', inputSchema: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } },
+          { name: 'chat', description: 'إرسال رسالة لوكيل TAKER والحصول على الرد', inputSchema: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } },
           { name: 'list_connections', description: 'عرض خدمات صاحب التوكن المرتبطة (مقنّعة)', inputSchema: { type: 'object', properties: {} } },
           { name: 'call_rest_tool', description: 'استدعاء نقطة من موصّل REST عرّفه صاحب التوكن', inputSchema: { type: 'object', properties: { connector: { type: 'string' }, endpoint: { type: 'string' }, params: { type: 'object' } }, required: ['connector', 'endpoint'] } },
           ...extra.definitions().map((d) => ({
@@ -1078,7 +1078,7 @@ code{word-break:break-all}</style></head><body><main><div class="card">${body}</
     try {
       if (route === 'GET /health') {
         const ready = router.status().filter((p) => p.ready).map((p) => p.id);
-        return send(res, 200, { ok: true, service: 'taker-router', version: '1.0.0', on_demand_only: true, ready_providers: ready, computer: computer.info().layout });
+        return send(res, 200, { ok: true, service: 'taker-agent', version: '1.0.0', on_demand_only: true, ready_providers: ready, computer: computer.info().layout });
       }
       if (url.pathname === '/status' || url.pathname === '/mcp'
         || url.pathname.startsWith('/connect/') || url.pathname.startsWith('/hooks/')
@@ -1091,7 +1091,7 @@ code{word-break:break-all}</style></head><body><main><div class="card">${body}</
         && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/v1/')) {
         if (serveStatic(req, res, url)) return;
         if (url.pathname === '/') {
-          return send(res, 200, { ok: true, service: 'taker-router', note: 'الواجهة لسه ما اتبنت (public/index.html غير موجود)' });
+          return send(res, 200, { ok: true, service: 'taker-agent', note: 'الواجهة لسه ما اتبنت (public/index.html غير موجود)' });
         }
         return send(res, 404, { error: 'مسار غير موجود', route });
       }
@@ -1220,7 +1220,7 @@ if (require.main === module) {
   const app = createApp();
   const port = Number(process.env.PORT || 8787);
   app.server.listen(port, () => {
-    console.log(`TAKER Router listening on :${port} (on-demand only; scheduler checks user tasks)`);
+    console.log(`وكيل TAKER listening on :${port} (on-demand only; scheduler checks user tasks)`);
     app.scheduler.start();
     app.catchUpMissed().catch(() => {});
   });

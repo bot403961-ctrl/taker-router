@@ -320,7 +320,7 @@ class Router {
     if (provider.extraHeadersEnv && this.env[provider.extraHeadersEnv]) {
       try { Object.assign(headers, JSON.parse(this.env[provider.extraHeadersEnv])); } catch { /* ignore bad json */ }
     }
-    if (provider.id === 'openrouter') { headers['http-referer'] = 'https://takerhost.eu.cc'; headers['x-title'] = 'TAKER Router'; }
+    if (provider.id === 'openrouter') { headers['http-referer'] = 'https://takerhost.eu.cc'; headers['x-title'] = 'وكيل TAKER'; }
     const timeoutMs = Number(this.env.PROVIDER_TIMEOUT_MS || 60000);
     const res = await this.fetch(`${base}/chat/completions`, {
       method: 'POST', headers,

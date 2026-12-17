@@ -110,7 +110,7 @@ test('CSP allows SPA inline script; landing loads; /status shape + heartbeat', a
   let st = await req('GET', '/status');
   assert.equal(st.status, 200);
   assert.equal(st.json.ok, true);
-  assert.equal(st.json.service, 'taker-router');
+  assert.equal(st.json.service, 'taker-agent');
   assert.ok(st.json.version);
   assert.equal(typeof st.json.uptime_seconds, 'number');
   assert.ok(st.json.providers.total >= 41);
@@ -145,7 +145,7 @@ test('connect link api_key: create -> page -> complete (single-use) -> list/audi
   const page = await req('GET', `/connect/${link.json.code}`);
   assert.equal(page.status, 200);
   assert.match(page.text, /dir="rtl"/);
-  assert.match(page.text, /أوبن راوتر/);
+  assert.match(page.text, /OpenRouter/);
   assert.match(page.text, /type="password"/);
   assert.match(page.text, /استعمال واحد/);
 

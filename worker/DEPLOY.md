@@ -1,4 +1,4 @@
-# TAKER Router Phase 2 — نشر الـWorker (للأجنت الرئيسي)
+# وكيل TAKER Phase 2 — نشر الـWorker (للأجنت الرئيسي)
 
 الملفات: `worker/router-site.js` (المصدر) + `scripts/build-worker.mjs`
 (يبني `dist-worker/router-site.bundle.js` ويضمّن `public/index.html`
