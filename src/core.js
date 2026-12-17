@@ -52,7 +52,35 @@ class Store {
       CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, username TEXT UNIQUE, role TEXT DEFAULT 'user', plan TEXT DEFAULT 'free', byok TEXT, created_at INTEGER);
       CREATE TABLE IF NOT EXISTS user_usage(user_id TEXT, day TEXT, cost INTEGER DEFAULT 0, PRIMARY KEY(user_id,day));
     `);
+    this.migrate();
     this.ensureUser('taker', 'taker', 'owner', 'pro');
+  }
+  // Backward-compatible Phase 2 migrations: add columns/tables to a Phase 1
+  // database in place, never drop or rewrite existing data.
+  migrate() {
+    const cols = new Set(this.db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+    for (const [name, ddl] of [
+      ['email', 'ALTER TABLE users ADD COLUMN email TEXT'],
+      ['password_hash', 'ALTER TABLE users ADD COLUMN password_hash TEXT'],
+      ['suspended', 'ALTER TABLE users ADD COLUMN suspended INTEGER DEFAULT 0'],
+      ['display_name', 'ALTER TABLE users ADD COLUMN display_name TEXT'],
+    ]) if (!cols.has(name)) this.db.exec(ddl);
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS sessions(
+        token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+        expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+      CREATE TABLE IF NOT EXISTS provider_health(
+        provider_id TEXT PRIMARY KEY, ok INTEGER, checked_at INTEGER,
+        latency_ms INTEGER, detail TEXT);
+    `);
+    // Case-insensitive uniqueness for username/email. Wrapped: a legacy DB
+    // with case-variant duplicates must still boot (createAccount also
+    // pre-checks case-insensitively).
+    for (const ddl of [
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users(lower(username))',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email)) WHERE email IS NOT NULL',
+    ]) { try { this.db.exec(ddl); } catch { /* legacy duplicates: pre-check still guards */ } }
   }
   // Phase 2 multi-tenant model (built now, public registration later):
   // isolated workspace/memory/tasks per user, BYOK encrypted at rest,
@@ -62,7 +90,96 @@ class Store {
       .run(id, username || id, role, plan, Date.now());
     return this.getUser(id);
   }
-  getUser(id) { return this.db.prepare('SELECT id,username,role,plan,created_at,(byok IS NOT NULL) AS has_byok FROM users WHERE id=?').get(id) || null; }
+  getUser(id) {
+    const r = this.db.prepare('SELECT id,username,email,display_name,role,plan,suspended,created_at,(byok IS NOT NULL) AS has_byok FROM users WHERE id=?').get(id);
+    if (!r) return null;
+    return { ...r, suspended: !!r.suspended, has_byok: !!r.has_byok };
+  }
+  // --- Phase 2 accounts (password_hash never leaves the store except to
+  // the login/password-change verifier via getUserByLogin/getUserAuth) ---
+  createAccount({ username, email, passwordHash, displayName = null }) {
+    const uname = String(username).toLowerCase();
+    const mail = String(email).toLowerCase();
+    if (this.db.prepare('SELECT 1 FROM users WHERE lower(username)=?').get(uname)) {
+      const e = new Error('اسم المستخدم مستخدم قبل كده'); e.code = 'duplicate'; e.field = 'username'; throw e;
+    }
+    if (this.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(mail)) {
+      const e = new Error('الإيميل مسجل قبل كده'); e.code = 'duplicate'; e.field = 'email'; throw e;
+    }
+    const id = crypto.randomUUID();
+    try {
+      this.db.prepare(`INSERT INTO users(id,username,email,password_hash,display_name,role,plan,suspended,created_at)
+        VALUES(?,?,?,?,?,'user','free',0,?)`).run(id, uname, mail, passwordHash, displayName, Date.now());
+    } catch (err) {
+      if (/UNIQUE|constraint/i.test(err.message)) {
+        const e = new Error('اسم المستخدم أو الإيميل مستخدم قبل كده'); e.code = 'duplicate'; throw e;
+      }
+      throw err;
+    }
+    return this.getUser(id);
+  }
+  getUserByLogin(identifier) {
+    const ident = String(identifier ?? '').trim().toLowerCase();
+    if (!ident) return null;
+    return this.db.prepare('SELECT * FROM users WHERE lower(username)=? OR lower(email)=?').get(ident, ident) || null;
+  }
+  getUserAuth(id) { return this.db.prepare('SELECT * FROM users WHERE id=?').get(id) || null; }
+  listUsers(day = khartoumDay()) {
+    return this.db.prepare(`SELECT u.id,u.username,u.email,u.display_name,u.role,u.plan,u.suspended,u.created_at,
+        (u.byok IS NOT NULL) AS has_byok, COALESCE(w.cost,0) AS usage_today
+      FROM users u LEFT JOIN user_usage w ON w.user_id=u.id AND w.day=?
+      ORDER BY u.created_at ASC`).all(day)
+      .map((r) => ({ ...r, suspended: !!r.suspended, has_byok: !!r.has_byok }));
+  }
+  setSuspended(id, suspended) {
+    this.db.prepare('UPDATE users SET suspended=? WHERE id=?').run(suspended ? 1 : 0, id);
+    return this.getUser(id);
+  }
+  setPlan(id, plan) {
+    this.db.prepare('UPDATE users SET plan=? WHERE id=?').run(plan, id);
+    return this.getUser(id);
+  }
+  setRole(id, role) {
+    this.db.prepare('UPDATE users SET role=? WHERE id=?').run(role, id);
+    return this.getUser(id);
+  }
+  setPasswordHash(id, passwordHash) {
+    this.db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(passwordHash, id);
+  }
+  createSession(userId, tokenHash, expiresAt) {
+    this.db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
+      .run(tokenHash, userId, expiresAt, Date.now());
+  }
+  getSession(tokenHash) {
+    const s = this.db.prepare('SELECT * FROM sessions WHERE token_hash=?').get(tokenHash);
+    if (!s) return null;
+    if (s.expires_at <= Date.now()) { this.deleteSession(tokenHash); return null; }
+    return s;
+  }
+  deleteSession(tokenHash) { this.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(tokenHash); }
+  deleteUserSessions(userId, exceptTokenHash = null) {
+    if (exceptTokenHash) this.db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(userId, exceptTokenHash);
+    else this.db.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
+  }
+  userRuns(userId, limit = 20) {
+    return this.db.prepare(`SELECT r.* FROM task_runs r JOIN tasks t ON t.id=r.task_id
+      WHERE t.user_id=? ORDER BY r.id DESC LIMIT ?`).all(userId, limit);
+  }
+  // --- provider health (admin activation panel) ---
+  recordProviderHealth(providerId, { ok, latencyMs = null, detail = '' }) {
+    this.db.prepare(`INSERT INTO provider_health(provider_id,ok,checked_at,latency_ms,detail) VALUES(?,?,?,?,?)
+      ON CONFLICT(provider_id) DO UPDATE SET ok=excluded.ok, checked_at=excluded.checked_at,
+        latency_ms=excluded.latency_ms, detail=excluded.detail`)
+      .run(providerId, ok ? 1 : 0, Date.now(), latencyMs, redact(detail).slice(0, 300));
+    return this.getProviderHealth(providerId);
+  }
+  getProviderHealth(providerId) {
+    const r = this.db.prepare('SELECT * FROM provider_health WHERE provider_id=?').get(providerId);
+    return r ? { ...r, ok: !!r.ok } : null;
+  }
+  listProviderHealth() {
+    return this.db.prepare('SELECT * FROM provider_health').all().map((r) => ({ ...r, ok: !!r.ok }));
+  }
   setByok(userId, encryptedJson) { this.db.prepare('UPDATE users SET byok=? WHERE id=?').run(encryptedJson, userId); }
   getByokRaw(userId) { const r = this.db.prepare('SELECT byok FROM users WHERE id=?').get(userId); return r ? r.byok : null; }
   planLimit(plan, role) {
@@ -156,7 +273,11 @@ function missingFor(p, env) {
 }
 function classifyTask(messages, explicit) {
   if (explicit && ['code', 'general', 'vision'].includes(explicit)) return explicit;
-  const text = messages.map((m) => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join(' ');
+  // Classify on the last user message only: system prompts/history mention
+  // code/API constantly and would misclassify (and overcharge) every chat.
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  const basis = lastUser ? [lastUser] : messages.filter((m) => m.role !== 'system');
+  const text = basis.map((m) => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join(' ');
   if (messages.some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === 'image_url'))) return 'vision';
   if (/(كود|برمج|خطأ|error|bug|function|python|javascript|node\.?js|sql|api|script|debug|compile|class\s|def\s)/i.test(text)) return 'code';
   return 'general';
@@ -214,7 +335,7 @@ class Router {
     }
     return data;
   }
-  async chat(body, { userId = null } = {}) {
+  async chat(body, { userId = null, recordHistory = true } = {}) {
     const messages = body.messages || [];
     const kind = classifyTask(messages, body.task_type);
     // Per-plan daily limit (Phase 2 model; owner/admin unlimited).
@@ -222,6 +343,11 @@ class Router {
     let user = null; let byok = null;
     if (userId && this.store.getUser) {
       user = this.store.ensureUser(userId, userId);
+      if (user.suspended) {
+        const err = new Error('حسابك موقوف. تواصل مع الدعم.');
+        err.code = 'suspended';
+        throw err;
+      }
       try {
         const { decryptByok } = require('./byok');
         byok = decryptByok(this.env, this.store.getByokRaw(userId));
@@ -253,7 +379,7 @@ class Router {
         if (userId && !byok) this.store.chargeUser(userId, kind === 'code' ? 3 : 1);
         const content = data.choices?.[0]?.message?.content || '';
         if (this.tracer) this.tracer.trace({ provider: provider.id, model, kind, ok: true }).catch(() => {});
-        if (userId) {
+        if (userId && recordHistory) {
           const lastUser = [...messages].reverse().find((m) => m.role === 'user');
           if (lastUser && typeof lastUser.content === 'string') this.store.addMessage(userId, 'user', lastUser.content);
           if (content) this.store.addMessage(userId, 'assistant', content);

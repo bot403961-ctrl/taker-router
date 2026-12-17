@@ -4,3 +4,4 @@ computer/
 node_modules/
 logs/
 *.log
+dist-worker/

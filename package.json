@@ -5,8 +5,10 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/router.test.js"
+    "test": "node --test test/router.test.js test/phase2.test.js test/extra-tools.test.js test/connect.test.js test/integration.test.js"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT"
 }

@@ -1,10 +1,13 @@
 'use strict';
 // TAKER Router <-> WhatsApp self-chat loop (Phase 1, owner only).
 // Reads ONLY the bridge's self-messages.json (his own «مراسلة نفسك» chat).
-// Answers ONLY messages starting with a trigger prefix («بوت:» / "bot:" / "/bot").
-// Replies go through the bridge send-to-self path (destination forced in the
-// bridge to his own account) and start with 🤖 so the loop ignores its own
-// replies. Customer chats are never read or answered here.
+// Answers ANY self-chat message he sends (no «بوت:» prefix needed; the old
+// prefix is still accepted and stripped). Loop safety: replies go through
+// the bridge send-to-self path (destination forced in the bridge to his own
+// account) and start with «🤖 TAKER Router:» — any captured message starting
+// with 🤖 or «TAKER Router:» is ignored, and every message id is processed
+// at most once (persisted state; first run marks history as processed).
+// Customer chats are never read or answered here.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -15,6 +18,17 @@ const SELF_FILE = path.join(PRIV, 'self-messages.json');
 const SEND_REQ = path.join(PRIV, 'send-self-request.json');
 const SEND_RES = path.join(PRIV, 'send-self-result.json');
 const STATE_FILE = path.join(ROOT, 'data', 'wa-loop-state.json');
+const HEARTBEAT_FILE = process.env.WA_HEARTBEAT_FILE || path.join(ROOT, 'logs', 'wa-heartbeat.json');
+// Liveness heartbeat for /status + watchdog: tiny JSON, rewritten every 30s.
+// Contains no message content, only pid + timestamp.
+function writeHeartbeat() {
+  try {
+    fs.mkdirSync(path.dirname(HEARTBEAT_FILE), { recursive: true });
+    fs.writeFileSync(HEARTBEAT_FILE, JSON.stringify({
+      ts: new Date().toISOString(), pid: process.pid, dryrun: DRYRUN,
+    }), { mode: 0o600 });
+  } catch { /* heartbeat must never break the loop */ }
+}
 const DRYRUN = process.env.WA_LOOP_DRYRUN === '1';
 const REPLY_PREFIX = '🤖 TAKER Router:\n';
 const TRIGGERS = [/^\s*بوت\s*[:：]\s*/, /^\s*bot\s*:\s*/i, /^\s*\/bot\s+/i];
@@ -47,9 +61,13 @@ function saveState(state) {
   fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), { mode: 0o600 });
 }
 function promptFrom(text) {
-  if (!text || text.startsWith('🤖')) return null;
-  for (const re of TRIGGERS) if (re.test(text)) return text.replace(re, '').trim() || null;
-  return null;
+  const t = String(text || '').trim();
+  if (!t) return null;
+  // The bot's own replies (captured back into self-messages.json) start
+  // with the reply prefix — never answer them, or the loop self-triggers.
+  if (t.startsWith('🤖') || /^TAKER Router\s*:/i.test(t)) return null;
+  for (const re of TRIGGERS) if (re.test(t)) return t.replace(re, '').trim() || null;
+  return t;
 }
 async function askRouter(prompt) {
   const port = process.env.PORT || 8787;
@@ -77,33 +95,42 @@ async function sendSelf(text) {
   }
   return { ok: false, error: 'send-self result timeout' };
 }
-async function tick() {
-  const state = loadState();
-  const msgs = readJson(SELF_FILE, []);
+// Core loop, injectable for tests with simulated messages. Dedupe by
+// message id (persisted via save), ignore own replies, answer the rest.
+async function processMessages(msgs, state, { ask = askRouter, send = sendSelf, save = saveState, log = console.log } = {}) {
+  const answered = []; const ignored = [];
   for (const m of msgs) {
-    if (!m.id || state.processed.includes(m.id)) continue;
+    if (!m.id || state.processed.includes(m.id)) { if (m.id) ignored.push(m.id); continue; }
     state.processed.push(m.id);
-    saveState(state);
+    save(state);
     const prompt = promptFrom(m.text);
-    if (!prompt) continue;
-    console.log(new Date().toISOString(), 'self-chat trigger, asking router');
+    if (!prompt) { ignored.push(m.id); continue; }
+    log(new Date().toISOString(), 'self-chat message, asking router');
     try {
-      const reply = await askRouter(prompt);
-      const sent = await sendSelf(REPLY_PREFIX + reply);
-      console.log(new Date().toISOString(), 'replied to self-chat', JSON.stringify(sent).slice(0, 160));
+      const reply = await ask(prompt);
+      const sent = await send(REPLY_PREFIX + reply);
+      answered.push(m.id);
+      log(new Date().toISOString(), 'replied to self-chat', JSON.stringify(sent).slice(0, 160));
     } catch (e) {
-      console.log(new Date().toISOString(), 'router error:', e.message);
-      await sendSelf(REPLY_PREFIX + 'حصلت مشكلة مؤقتة: ' + e.message).catch(() => {});
+      log(new Date().toISOString(), 'router error:', e.message);
+      await send(REPLY_PREFIX + 'حصلت مشكلة مؤقتة: ' + e.message).catch(() => {});
+      answered.push(m.id);
     }
   }
+  return { answered, ignored };
+}
+async function tick() {
+  return processMessages(readJson(SELF_FILE, []), loadState());
 }
 if (require.main === module) {
   if (process.argv.includes('--once')) {
     tick().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
   } else {
-    console.log(new Date().toISOString(), 'wa-loop started, self-chat only, trigger «بوت:»');
+    console.log(new Date().toISOString(), 'wa-loop started, self-chat only, any message (no prefix needed)');
+    writeHeartbeat();
+    setInterval(writeHeartbeat, 30000).unref?.();
     tick().catch((e) => console.log('tick error', e.message));
     setInterval(() => tick().catch((e) => console.log('tick error', e.message)), 3000);
   }
 }
-module.exports = { promptFrom, tick };
+module.exports = { promptFrom, tick, processMessages, REPLY_PREFIX, writeHeartbeat, HEARTBEAT_FILE };

@@ -8,7 +8,13 @@ const SYSTEM = `You are TAKER Agent, a smart programming and tasks agent with yo
 You act ONLY on the user's request. Reply in the user's language (Sudanese Arabic if he writes Arabic).
 You have tools: web_search, fetch_url, generate_image, shell, run_code, list_files, read_file,
 write_file, edit_file, delete_file, start_process, stop_process, list_processes, process_log,
-transcribe, composio_execute, azure_translate, assetfeed_analyze, claix_query.
+transcribe, composio_execute, azure_translate, assetfeed_analyze, claix_query, plus extra tools:
+weather, prayer_times, currency, news_search, translate, csv_analyze, document_read,
+memory_save/recall/list/delete, calendar_add/list/delete, reminder_create, places_search,
+image_edit_hook, ocr_image, text_to_speech, speech_to_text, video_transcription,
+email_search/draft/send, telegram_notify, github_repos/file/issues/create_issue,
+webhook_send, mcp_tools_list, mcp_call. Memory/calendar/reminders are per-user.
+reminder_create creates a real recurring task for the user automatically.
 Your cloud computer is a jailed workspace: home/, projects/, downloads/, memory/.
 Use tools when needed to actually do the task, then report honestly what you did.
 Never invent results. If a tool needs an API key that is missing, say exactly which key.`;
@@ -27,9 +33,12 @@ class Agent {
     messages.push({ role: 'user', content: prompt });
     const steps = [];
     for (let step = 0; step < maxSteps; step++) {
+      // Pass the real userId so plan limits + BYOK are enforced in
+      // Router.chat; recordHistory:false because the agent records the
+      // final prompt/reply itself (avoids duplicate/intermediate rows).
       const data = await this.router.chat(
         { model: 'auto', messages, tools: tools.definitions(), task_type: undefined },
-        {},
+        { userId, recordHistory: false },
       );
       const msg = data.choices?.[0]?.message || {};
       const nativeCalls = msg.tool_calls || [];
@@ -57,7 +66,7 @@ class Agent {
       messages.push({ role: 'assistant', content: msg.content || '', tool_calls: nativeCalls.length ? nativeCalls : undefined });
       for (const call of calls) {
         let result;
-        try { result = await tools.execute(call.name, call.args); }
+        try { result = await tools.execute(call.name, call.args, userId); }
         catch (e) { result = { error: e.message }; }
         const text = JSON.stringify(result).slice(0, 8000);
         steps.push({ tool: call.name, args: call.args, result: text.slice(0, 1000) });
@@ -132,6 +141,7 @@ class Scheduler {
     const ran = [];
     for (const task of this.store.listTasks()) {
       if (!task.enabled) continue;
+      if (this.store.getUser?.(task.user_id)?.suspended) continue;
       let parsed;
       try { parsed = parseCron(task.cron); } catch { continue; }
       if (!cronDue(parsed, now)) continue;

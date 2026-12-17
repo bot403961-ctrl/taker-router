@@ -11,8 +11,13 @@ function stripHtml(html) {
 function provider(id) { return REGISTRY.providers.find((p) => p.id === id); }
 
 class Tools {
-  constructor({ env = process.env, fetchImpl = fetch, computer }) {
+  // extra: optional ExtraTools instance (weather/memory/calendar/...).
+  // onTaskSpec(taskSpec, args, userId): optional callback that turns a
+  // reminder_create result into a real recurring task (wired in server.js).
+  constructor({ env = process.env, fetchImpl = fetch, computer, extra = null, onTaskSpec = null }) {
     this.env = env; this.fetch = fetchImpl; this.computer = computer;
+    this.extra = extra; this.onTaskSpec = onTaskSpec;
+    this.extraNames = new Set(extra ? extra.definitions().map((d) => d.function.name) : []);
   }
   async webSearch(query, max = 5) {
     if (this.env.TAVILY_API_KEY) {
@@ -134,9 +139,22 @@ class Tools {
       fn('azure_translate', 'Translate text (Azure Cognitive, key-gated)', { text: s, to: s }, ['text', 'to']),
       fn('assetfeed_analyze', 'AssetFeed text models: detection/OCR/embeddings (key-gated)', { text: s }, ['text']),
       fn('claix_query', 'Claix guarded database query (key-gated)', { query: s }, ['query']),
+      ...(this.extra ? this.extra.definitions() : []),
     ];
   }
-  async execute(name, args = {}) {
+  async execute(name, args = {}, userId = 'taker') {
+    if (this.extra && this.extraNames.has(name)) {
+      const result = await this.extra.execute(name, args, userId);
+      // reminder_create returns a task_spec: turn it into a REAL recurring
+      // task for this user right away (server wires onTaskSpec to the store).
+      if (name === 'reminder_create' && result && result.task_spec && this.onTaskSpec) {
+        try {
+          result.task_created = await this.onTaskSpec(result.task_spec, args, userId);
+          result.note_ar = 'اتعمل التذكير كمهمة متكررة حقيقية وحيتنفذ في وقتو (تقدر توقفها من مهامك).';
+        } catch (e) { result.task_error = e.message; }
+      }
+      return result;
+    }
     const c = this.computer;
     switch (name) {
       case 'web_search': return this.webSearch(args.query);

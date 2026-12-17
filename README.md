@@ -15,9 +15,10 @@ TAKER Router — one endpoint over many free AI models with auto-fallback and to
 - التشغيل: `./start.sh` (الراوتر على `PORT`، افتراضي 8787) و`./start-wa-loop.sh`
   (حلقة واتساب). اللوجات والـPID في `logs/`، والبيانات في `data/` و`computer/` —
   كلها خارج Git.
-- واتساب (تجربة المالك): البوت بيرد بس في محادثة نفسو («مراسلة نفسك») على رسائل
-  تبدأ بـ«بوت:» — مثال: `بوت: كل يوم 8 صباحًا لخص لي أخبار التقنية`.
-  ما بيقرأ ولا بيرد على محادثات الزبائن أبدًا، وردودو بتبدأ بـ🤖 عشان ما يرد على نفسو.
+- واتساب (تجربة المالك): البوت بيرد في محادثة نفسو («مراسلة نفسك») على **أي رسالة**
+  بدون بادئة «بوت:» (البادئة القديمة لسه مقبولة وبتتشال). حماية الحلقة: ردودو بتبدأ
+  بـ«🤖 TAKER Router:» وبيتجاهل أي رسالة بادئة بيها، وكل رسالة بتتعالج مرة واحدة
+  بس بالـid (حالة محفوظة). ما بيقرأ ولا بيرد على محادثات الزبائن أبدًا.
 
 ## القاعدة الأساسية: بيشتغل حسب الطلب فقط
 - الوكيل ما بيعمل أي حاجة من عندو. بيتحرك بس لما المستخدم يطلب (رسالة أو API).
@@ -31,14 +32,14 @@ TAKER Router — one endpoint over many free AI models with auto-fallback and to
 ## خطة الإطلاق (بأمر TAKER)
 1. **المرحلة 1 (البناء ده):** بوت خاص بـTAKER — راوتر + كل المزودين/الأدوات + كمبيوتر سحابي +
    حسب الطلب + مهام متكررة، جاهز يتوصل ببوت واتساب بتاعو. دخول للمالك فقط.
-2. **المرحلة 2 (لاحقًا):** إطلاق للناس تسجل. المعمارية جاهزة من هسي (تحت)، لكن ما في صفحة
-   تسجيل شغالة ولا إعلان في المرحلة دي.
+2. **المرحلة 2 (الباك-إند جاهز 2026-12-17):** تسجيل عام + لوحة مستخدم + أدمن
+   (تحت). الواجهة في `public/`، والنشر/الإعلان قرار منفصل.
 
 ## التشغيل
 ```bash
 cp .env.example .env   # املأ المفاتيح العندك بس؛ الفاضي بيتخطى تلقائيًا
 node src/server.js     # Node >= 22، بدون أي حزم خارجية
-npm test               # 20 اختبار
+npm test               # 76 اختبار (مرحلة 1 + مرحلة 2 + أدوات إضافية + ربط + تكامل HTTP)
 ```
 على TAKER HOST: شغّلو كتطبيق Node على حساب المالك (بدون انتهاء خطة)،
 `PORT` من البيئة، و`ROUTER_HOME` لمجلد الكمبيوتر السحابي، و`ROUTER_DB` لقاعدة SQLite.
@@ -127,6 +128,71 @@ computer/
 - [ ] تحقق حي لكل مزود بمفتاح حقيقي (الأسماء/الحدود بتتغير)، ومراقبة حصص وتنبيهات.
 - [ ] نسخ احتياطي لقاعدة البيانات وكمبيوترات المستخدمين واختبار استرجاع.
 
+## المرحلة 2: التسجيل العام ولوحة المستخدم (باك-إند جاهز)
+الموقع: `GET /` بيقدم `public/index.html` مع SPA fallback للمسارات بدون امتداد،
+وهيدرز أمان (`nosniff`، منع الإطارات، وCSP تحت).
+
+### قرار CSP (مقايضة موثقة)
+الواجهة ملف واحد `public/index.html` فيه سكربت وستايل inline، فالـCSP هو:
+`default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'`.
+- ليه `unsafe-inline` للسكربت/الستايل: بدونها الصفحة ميتة (الـJS كلو inline).
+  المقايضة: لو حصل XSS بيقدر ينفذ سكربت inline — عشان كده كل محتوى مستخدم
+  بيتهرّب في الواجهة (`esc()`) وفي صفحات الربط من السيرفر (`escHtml`)،
+  و`connect-src 'self'` بيمنع تسريب البيانات لأي أصل خارجي، وما في سكربتات
+  أو إطارات خارجية مسموحة أصلًا.
+- التحسين المستقبلي: نقل JS الواجهة لملف خارجي + nonces، وساعتها نشيل
+  `unsafe-inline` نهائيًا.
+
+### الحسابات والجلسات
+- `POST /api/register` {username, email, password, terms, website (honeypot)}:
+  اسم 3-24 `[a-z0-9_]` (أسماء محجوزة ممنوعة زي taker/admin)، إيميل بصيغة صالحة
+  مع حظر نطاقات الإيميل المؤقت الشائعة، كلمة سر ≥8 (scrypt)، موافقة شروط إلزامية،
+  honeypot مليان = نجاح مزيف بدون إنشاء حساب، حد تسجيل لكل IP
+  (`REGISTER_LIMIT_PER_HOUR`، افتراضي 20). الخطة الافتراضية free.
+- **بصراحة: التحقق من ملكية الإيميل ما منفذ** — الخدمة دي ما عندها SMTP/مرسل بريد.
+  التسجيل بيتحقق من الصيغة وبيحظر المؤقت بس؛ الإيميل ما مثبت إنو حق المسجل.
+  استرجاع كلمة السر بالإيميل بالتالي ما موجود هسي.
+- `POST /api/login` {identifier (اسم أو إيميل), password} مع قفل 15 دقيقة بعد
+  5 محاولات غلط (`LOGIN_MAX_FAILURES`)، `POST /api/logout`، `GET /api/me`
+  (المستخدم + usage_today/limit/remaining + BYOK مقنّع). الجلسة كوكي
+  `taker_session` HttpOnly + SameSite=Lax (+Secure خلف https)، التوكن مخزن
+  مهشّم SHA-256 في جدول sessions، صلاحية 30 يوم.
+- `POST /api/account/password` {current_password, new_password} — بيقفل باقي الجلسات.
+- حساب المالك `taker` (مرحلة 1) ما عندو إيميل/كلمة سر، فما بيدخل من الويب؛
+  مسارات `/v1/*` بمفتاح API وحلقة واتساب زي ما هي بدون تغيير.
+
+### لوحة المستخدم (جلسة مطلوبة، عزل كامل لكل مستخدم)
+- `POST /api/chat` {prompt}: أوامر مهام بالعربي بتتنفذ مباشرة، وغيرها وكيل
+  `user_request` بهوية المستخدم الحقيقية (حد الخطة + BYOK بينفرضوا في الراوتر).
+  الموقوف مرفوض 403، وخلاص الحد 429 `plan_limit`. `GET /api/chat/history`.
+- مهام: `GET/POST /api/tasks` (cron+prompt أو phrase عربي)،
+  `POST /api/tasks/:id/pause|resume|run`، `DELETE /api/tasks/:id`،
+  `GET /api/tasks/:id/runs` — ملكية صارمة: مهمة غيرك = 404.
+- ملفات كمبيوتر المستخدم المحبوس: `GET /api/files?path`،
+  `GET/PUT/DELETE /api/files/content`.
+- BYOK: `PUT/DELETE /api/byok` (https عام فقط، مشفر AES-256-GCM، الرد مقنّع)،
+  `POST /api/byok/test` فحص حقيقي صغير مع SSRF guard (DNS + IP خاص مرفوض).
+  رسائل BYOK ما بتتحسب من حد الخطة.
+
+### الأدمن والمزودين (الـ41 + إضافات TAKER)
+- `GET /api/admin/users`، `POST /api/admin/users/:id/suspend` {suspended}،
+  `POST /api/admin/users/:id/plan` {plan} — دور admin/owner بس.
+  ترقية أدمن: سجّل حساب عادي ثم رقّيه في القاعدة مباشرة، مثال:
+  `sqlite3 data/router.db "UPDATE users SET role='admin' WHERE username='اسمك';"`
+  (ما في endpoint ترقية — مقصود، سطح هجوم أقل).
+- `GET /api/admin/providers`: كل المزودين مع تصنيف تفعيل —
+  `live` (جاهز بمفتاح/بدون مفتاح)، `needs_key` (محتاج مفتاح/عنوان)،
+  `external` (موثّق فقط أو خطاف مراقبة) — وآخر نتيجة فحص صحي + ملخص عدّاد.
+  الدخول بجلسة أدمن/مالك أو هيدر `x-admin-token` = `ADMIN_TOKEN` في `.env`.
+- `POST /api/admin/providers/:id/test`: فحص حقيقي أصغر ما يمكن — نموذج/بوابة:
+  ping محادثة فعلي؛ أدوات عندها فحص مجاني (Pollinations صورة، Tavily/Brave بحث،
+  Firecrawl جلب، Azure ترجمة) بتتفحص فعليًا؛ الباقي بيرجع بصراحة
+  `ok:false` «محتاج مفتاح» أو «خارجي/ما في فحص مجاني آمن» — ما في نجاح مزيف.
+  النتيجة والوقت والزمن بيتحفظوا في جدول `provider_health`، والأسرار ما بتتسجل.
+  «كل الـ41 شغالين» بيتحقق بس لما مفاتيح `needs_key` تتضاف؛ `external`
+  (حاسبات/مراقبة) بطبيعتها ما مزودي تشغيل.
+
 ## الأمان
 - مفتاح API للراوتر ذاتو (`ROUTER_API_KEY`)؛ بدونو، localhost بس.
 - الأسرار من البيئة فقط، ما بتتسجل، وبتتخفي من الأخطاء (redaction).
@@ -189,6 +255,63 @@ computer/
 - «موثّق فقط» = ما بيتنادى وقت التشغيل (كمبيوترات خارجية، iOS فقط، تطبيقات مستخدم نهائي) —
   موجود في السجل والتوثيق بدون ادعاء تكامل.
 - أسماء النماذج والحدود بتتغير عند المزودين؛ كل نموذج قابل للتجاوز بمتغير `<PROVIDER>_MODEL`.
+
+## تكامل المرحلة 2: أدوات إضافية + نظام الربط + الحالة والمراقبة (2026-12-17)
+
+### الأدوات الإضافية داخل الوكيل (32 أداة)
+`src/extra-tools.js` مربوطة في `Tools` (`src/tools.js`): تعريفاتها بتندمج في
+`definitions()` والتنفيذ بيمرر `userId` الحقيقي (ذاكرة/تقويم/تذكيرات معزولة
+لكل مستخدم، تخزينها `data/extra-tools/`). طقس، مواقيت صلاة، عملات (SDG بسعر
+`SDG_PER_USD`)، أخبار، ترجمة، CSV/مستندات، ذاكرة، تقويم، أماكن، صور، OCR،
+صوت، بريد، تيليجرام، GitHub، webhook/MCP خارجي — اللي محتاج مفتاح بيرجع خطأ
+صريح باسم المفتاح ورابط التسجيل. `reminder_create` ما بيقيف عند مواصفة:
+بيتعمل مهمة متكررة حقيقية للمستخدم فورًا (callback في `server.js` على مخزن
+المهام) وبيرجع `task_created`. الأدمن بيشوف الـ32 في
+`GET /api/admin/providers` بفئة `agent-tool-extra` مع حالة جاهزية، وفحصها
+من نفس endpoint الاختبار.
+
+### نظام روابط الربط (Connect)
+`src/connect.js` مربوط في `server.js` (تخزين `data/connect/`، الأسرار مشفّرة
+AES-256-GCM وما بتظهر إلا مقنّعة؛ سر الويبهوك وتوكن MCP بيظهروا مرة واحدة).
+`PUBLIC_BASE_URL` بيحدد أصل الروابط، وبدونو بيشتق من هيدر الطلب.
+- جلسة مستخدم: `POST /api/connections/link` {type,service,ttlMinutes} →
+  رابط+كود+QR payload؛ `GET /api/connections` (+كتالوج الخدمات)؛
+  `DELETE /api/connections/:id`؛ `GET /api/connections/audit`.
+- `POST /api/connections/webhook` {name} → رابط+سر مرة واحدة؛ الاستقبال
+  `POST /hooks/:id` بيتحقق توقيع HMAC-SHA256 (هيدر `x-taker-signature` أو
+  `x-hub-signature-256`) وبيسجل الحدث، غلط التوقيع = 401.
+- `POST /api/connections/mcp` → رابط+توكن مرة واحدة؛ `POST /mcp` بتوكن
+  Bearer: JSON-RPC `initialize`/`ping`/`tools/list` (الأدوات الإضافية +
+  chat/list_connections/call_rest_tool) و`tools/call` للأدوات الإضافية
+  مقيدة بصاحب التوكن (ما في shell/ملفات عبر MCP).
+- REST مخصص: `POST /api/connections/rest`،
+  `POST /api/connections/rest/:id/test`،
+  `POST /api/connections/rest/:id/call` {endpoint,params} (SSRF guard).
+- صفحة الربط `GET /connect/:code` عربية صغيرة: نوع الخدمة/الصلاحيات/الانتهاء؛
+  `api_key` فورم آمن بيبعت لـ`POST /connect/:code/complete` (استعمال واحد
+  بينفرض في الوحدة)، `oauth` زر لـ`GET /auth/:service/start?code=` ثم
+  `GET /auth/:service/callback` (state موقّع + إلغاء الرابط بعد النجاح =
+  استعمال واحد). لو تطبيق OAuth ما مضبوط (`GOOGLE_CLIENT_ID/SECRET` أو
+  `GITHUB_CLIENT_ID/SECRET`) الصفحة بترجع خطأ إعداد صريح مع رابط الرجوع
+  المطلوب إضافته — ما في تدفق وهمي. روابط الرجوع:
+  `<PUBLIC_BASE_URL>/auth/google/callback` و`/auth/github/callback` لازم
+  تتضاف في تطبيقات OAuth الموجودة لـTAKER HOST.
+- أمر محادثة: «اصنع لي رابط ربط GitHub» / «اربطني بي Tavily» بيشتغل في
+  لوحة التحكم (`/api/chat`) وفي واتساب المالك (`/v1/agent`، مستخدم `taker`)؛
+  الويبهوك وMCP بيتنشئوا فورًا والسر/التوكن بيظهروا في الرد مرة واحدة.
+- الواجهة: تبويب «الاتصالات» في اللوحة (قائمة، إنشاء رابط بالخدمة،
+  ويبهوك/MCP/REST، قطع اتصال، آخر أحداث التدقيق).
+
+### الحالة والموثوقية
+- `GET /status` عام: uptime، إصدار، مزودون/أدوات جاهزة، المجدول،
+  الكمبيوتر/القاعدة، وعمر نبضة حلقة واتساب (`logs/wa-heartbeat.json`،
+  الحلقة بتكتبها كل 30 ثانية؛ حية لو العمر < 90 ثانية). تبويب الاستخدام
+  في اللوحة بيعرضها.
+- `scripts/watchdog.sh`: إعادة تشغيل عند الانهيار بتراجع أسي 2→60 ثانية
+  (بيتصفّر بعد تشغيل مستقر ≥60 ثانية)، تدوير لوج عند 5MiB، وإيقاف نظيف
+  للابن عند SIGTERM. `start.sh`/`start-wa-loop.sh` بيشغّلوا تحت المراقب
+  (ملف الـPID = المراقب، وابن العملية في `logs/<name>.child.pid`).
+  `scripts/status.sh` بيطبع الـPIDs و`/health` و`/status` وعمر النبضة.
 
 ## English summary
 TAKER Router v1: OpenAI-compatible endpoint over all 41 free-for.dev AI services
