@@ -1,5 +1,7 @@
 وكيل TAKER — one endpoint over many free AI models with auto-fallback and tools
 
+<p align="center"><img src="assets/logo-256.png" alt="شعار وكيل TAKER" width="160"></p>
+
 # وكيل TAKER — وكيل الذكاء الاصطناعي المجاني + وكيل بكمبيوتر سحابي
 
 نظام كامل: بوابة واحدة (OpenAI-compatible) وراها كل مزودي وأدوات الذكاء الاصطناعي
